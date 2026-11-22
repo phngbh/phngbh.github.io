@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 2: A gallery of structural variants</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { font-size: 17px; padding: 2px 11px; }
+.blk { transition: transform .8s cubic-bezier(.3, 1.3, .5, 1), opacity .5s; }
+.ring { transition: opacity .6s; }
+@media (prefers-reduced-motion: reduce) { .blk, .ring { transition: none; } }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+</style></head><body>
+<div class="sk">
+  <h3>Cut, copy, flip, paste</h3>
+  <p class="sub">Each lettered block is a stretch of DNA, and the arrow shows which way it reads. Pick a rearrangement and watch the blocks move.</p>
+  <div class="btns" id="btns"></div>
+  <svg id="s" viewBox="0 0 660 290" role="img" aria-label="Two chromosomes drawn as rows of lettered blocks that rearrange for each structural variant type"></svg>
+  <div class="facts">
+    <div class="stat"><small>Copy number changes?</small><b id="cn"></b></div>
+    <div class="stat"><small>Can make a fusion gene?</small><b id="fu"></b></div>
+  </div>
+  <div class="msg" id="msg" style="margin-top:10px"></div>
+  <p class="note">A cartoon. Real events span thousands to millions of bases, and the cancer examples are typical cases, not the only way each event shows up.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, S = document.getElementById('s');
+const W = 52, STEP = 58, ROW = [70, 160], ECY = 252;
+const COL = { A: '#8EC9FF', B: '#8EC9FF', C: '#8EC9FF', D: '#FF8A65', E: '#FFD166', F: '#8EC9FF', G: '#8EC9FF', H: '#8EC9FF',
+  P: '#B7A8FF', Q: '#B7A8FF', R: '#B7A8FF', S: '#BFE6A0', T: '#BFE6A0' };
+const IDS = ['A', 'B', 'C', 'D0', 'D1', 'D2', 'D3', 'E0', 'E1', 'F', 'G', 'H', 'P', 'Q', 'R', 'S', 'T'];
+SK.text(S, 8, 30, 'Chromosome 1', { 'font-size': 16, opacity: .7 });
+SK.text(S, 8, 120, 'Chromosome 2', { 'font-size': 16, opacity: .7 });
+const ecLabel = SK.text(S, 8, 212, 'Little circles of DNA outside any chromosome', { 'font-size': 16, opacity: 0, class: 'ring' });
+const rings = [150, 330, 510].map(x => SK.el('ellipse', { cx: x, cy: ECY, rx: 48, ry: 30, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '7 5', opacity: 0, class: 'ring' }, S));
+const blk = {};
+IDS.forEach(id => {
+  const L = id[0], g = SK.el('g', { class: 'blk' }, S);
+  SK.el('rect', { x: -W / 2, y: -17, width: W, height: 34, rx: 7, fill: COL[L], stroke: INK, 'stroke-width': 3 }, g);
+  SK.text(g, -6, 6, L, { 'font-size': 21, 'text-anchor': 'middle' });
+  SK.el('path', { d: 'M8 -6 L18 0 L8 6 Z', fill: INK }, g);
+  blk[id] = g;
+});
+const home = { A: 0, B: 1, C: 2, D0: 3, E0: 4, F: 5, G: 6, H: 7 };
+const REF = [['A', 'B', 'C', 'D0', 'E0', 'F', 'G', 'H'], ['P', 'Q', 'R', 'S', 'T']];
+const MODES = {
+  'Reference': { rows: REF, cn: '-', fu: '-',
+    msg: 'The genome as it should be: two chromosomes, every block once, all reading the same way. A structural variant is any change of 50 bases or more that cuts, copies, flips or moves blocks like these.' },
+  'Deletion': { rows: [['A', 'B', 'C', 'F', 'G', 'H'], REF[1]], cn: 'down', fu: 'yes',
+    msg: 'Blocks D and E are gone, and C now touches F. If one copy is lost, the cell keeps the other. If both copies go (a homozygous deletion), a tumor suppressor such as CDKN2A can vanish entirely.' },
+  'Duplication': { rows: [['A', 'B', 'C', 'D0', 'E0', 'D1', 'E1', 'F', 'G', 'H'], REF[1]], cn: 'up', fu: 'yes',
+    msg: 'D and E are copied and placed right next to themselves, a tandem duplication. Tumors that lose BRCA1 tend to collect many small ones, a kind of scar that tests for homologous recombination deficiency look for.' },
+  'Amplification': { rows: [['A', 'B', 'C', 'D0', 'D1', 'D2', 'D3', 'E0', 'F', 'G', 'H'], REF[1]], cn: 'way up', fu: 'rarely',
+    msg: 'Block D, which holds an oncogene, is now present many times over. More copies of ERBB2 (HER2) in breast cancer mean more growth signal, and drugs such as trastuzumab were built for this.' },
+  'Inversion': { rows: [['A', 'B', '~E0', '~D0', 'C', 'F', 'G', 'H'], REF[1]], cn: 'no', fu: 'yes',
+    msg: 'C, D and E are flipped end to end. Nothing is gained or lost, yet two new joins appear (B to E, and C to F). An inversion on chromosome 2 joins EML4 to ALK in some lung cancers.' },
+  'Translocation': { rows: [['A', 'B', 'C', 'D0', 'S', 'T'], ['P', 'Q', 'R', 'E0', 'F', 'G', 'H']], cn: 'no', fu: 'yes',
+    msg: 'Two chromosomes swap tails. The Philadelphia chromosome in chronic myeloid leukemia is the classic case: a swap between chromosomes 9 and 22 that fuses BCR to ABL1.' },
+  'Chromothripsis': { rows: [['A', 'B', '~E0', 'C', '~F', 'G', 'H'], REF[1]], cn: 'jumps', fu: 'yes',
+    msg: 'One stretch shatters and is stitched back in a random order. Some pieces flip, and D is lost entirely. Dozens of breaks can happen in a single catastrophe, and copy number flickers between two levels along the region.' },
+  'ecDNA': { rows: REF, ec: ['D1', 'D2', 'D3'], cn: 'way up', fu: 'yes',
+    msg: 'Copies of D escape into small circles that float free of the chromosomes. These extrachromosomal DNA circles split unevenly when the cell divides, so a tumor can quickly vary its oncogene dose. EGFR often sits on them in glioblastoma.' }
+};
+let cur = 'Reference';
+const B = document.getElementById('btns');
+Object.keys(MODES).forEach(k => { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { cur = k; draw(); }; b.dataset.k = k; B.appendChild(b); });
+function place(id, x, y, flip, op) {
+  blk[id].style.transform = `translate(${x}px, ${y}px) scale(${flip ? -1 : 1}, 1)`;
+  blk[id].style.opacity = op;
+}
+function draw() {
+  const m = MODES[cur], used = {};
+  [...B.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === cur));
+  m.rows.forEach((row, r) => {
+    const x0 = 330 - (row.length - 1) * STEP / 2;
+    row.forEach((tok, i) => { const flip = tok[0] === '~', id = flip ? tok.slice(1) : tok; used[id] = 1; place(id, x0 + i * STEP, ROW[r], flip, 1); });
+  });
+  (m.ec || []).forEach((id, i) => { used[id] = 1; place(id, 150 + i * 180, ECY, false, 1); });
+  rings.forEach(r => r.setAttribute('opacity', m.ec ? 1 : 0)); ecLabel.setAttribute('opacity', m.ec ? .7 : 0);
+  IDS.forEach(id => {
+    if (used[id]) return;
+    const L = id[0], h = home[L + (L === 'D' || L === 'E' ? '0' : '')];
+    const x0 = 330 - 7 * STEP / 2, y = ROW[0] + 50;
+    if (L === 'P' || L === 'Q' || L === 'R' || L === 'S' || L === 'T') return;
+    place(id, h === undefined ? 330 : x0 + h * STEP, y, false, 0);
+  });
+  document.getElementById('cn').textContent = m.cn; document.getElementById('fu').textContent = m.fu;
+  document.getElementById('msg').textContent = m.msg;
+}
+// start hidden copies at their parent's place so they appear to grow out of it
+['D1', 'D2', 'D3', 'E1'].forEach(id => place(id, 330 - 7 * STEP / 2 + home[id[0] + '0'] * STEP, ROW[0], false, 0));
+draw();
+</script>
+</body></html>

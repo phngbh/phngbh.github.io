@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 3: Class imbalance</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.stats .acc { background: var(--blue); }
+.presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+#sv { touch-action: none; cursor: ew-resize; }
+</style></head><body>
+<div class="sk">
+  <h3>90 healthy, 10 sick: is 90% accuracy any good?</h3>
+  <p class="sub">Each dot is a patient, placed by the model's risk score. Drag the line to choose who gets flagged as sick.</p>
+  <svg id="sv" viewBox="0 0 640 250" role="img" aria-label="Dot plot of 90 healthy and 10 sick patients by risk score, with a movable decision threshold"></svg>
+  <div class="row" style="margin-top:6px"><label class="l" for="th">Flag if score above</label><input type="range" id="th" min="0" max="101" value="101"><output id="tho">never</output></div>
+  <div class="presets">
+    <button id="lazy">Lazy model: never flag anyone</button>
+    <button id="weighted">Weight the rare class</button>
+  </div>
+  <div class="stats">
+    <div class="stat acc"><small>Accuracy</small><b id="acc">0</b></div>
+    <div class="stat"><small>Precision</small><b id="pre">0</b></div>
+    <div class="stat"><small>Recall</small><b id="rec">0</b></div>
+    <div class="stat"><small>F1-score</small><b id="f1">0</b></div>
+  </div>
+  <div class="msg" id="msg" style="margin-top:10px"></div>
+  <p class="note">Made-up scores for illustration. Precision: of those flagged, how many are sick. Recall: of the sick, how many were caught.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, R = SK.rng(9), sv = document.getElementById('sv');
+const AX = 40, AW = 560, AY = 168, BIN = 0.025, SP = 12.5;
+const sx = s => AX + s * AW;
+const clamp = v => Math.max(0.01, Math.min(0.99, v));
+const pts = [];
+for (let i = 0; i < 90; i++) pts.push({ sick: false, s: clamp(0.3 + 0.12 * SK.gauss(R)) });
+for (let i = 0; i < 10; i++) pts.push({ sick: true, s: clamp(0.64 + 0.12 * SK.gauss(R)) });
+const zone = SK.el('rect', { y: 8, height: AY + 62, rx: 10, fill: '#FF6B6B', opacity: .13 }, sv);
+const zoneLab = SK.text(sv, 0, 26, 'flagged as sick', { 'font-size': 16, 'text-anchor': 'end' });
+SK.el('line', { x1: AX - 8, x2: AX + AW + 8, y1: AY, y2: AY, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+[0, 0.25, 0.5, 0.75, 1].forEach(v => { SK.el('line', { x1: sx(v), x2: sx(v), y1: AY - 4, y2: AY + 4, stroke: INK, 'stroke-width': 2.5 }, sv); });
+SK.text(sv, AX, AY + 76, 'low risk', { 'font-size': 15 });
+SK.text(sv, AX + AW, AY + 76, 'high risk', { 'font-size': 15, 'text-anchor': 'end' });
+SK.text(sv, AX - 30, 46, 'healthy', { 'font-size': 15, transform: `rotate(-90 ${AX - 30} 46)`, 'text-anchor': 'end' });
+SK.text(sv, AX - 30, AY + 16, 'sick', { 'font-size': 15, transform: `rotate(-90 ${AX - 30} ${AY + 16})`, 'text-anchor': 'end' });
+const cnt = {};
+pts.forEach(p => { const b = Math.floor(p.s / BIN), k = (p.sick ? 's' : 'h') + b; cnt[k] = (cnt[k] || 0) + 1;
+  p.x = AX + (b + 0.5) * BIN * AW; p.y = p.sick ? AY + 4 + cnt[k] * SP - 4 : AY - cnt[k] * SP + 4;
+  p.c = SK.el('circle', { cx: p.x, cy: p.y, r: 5.4, fill: p.sick ? '#FF8A65' : '#8EC9FF', stroke: INK, 'stroke-width': 1.8 }, sv); });
+const line = SK.el('line', { y1: 8, y2: AY + 62, stroke: INK, 'stroke-width': 3.5, 'stroke-dasharray': '7 5' }, sv);
+const knob = SK.el('circle', { cy: AY + 62, r: 10, fill: '#FFD166', stroke: INK, 'stroke-width': 3 }, sv);
+const th = document.getElementById('th');
+const pct = v => (v * 100).toFixed(0) + '%';
+function draw() {
+  const t = th.value / 100, X = t > 1 ? AX + AW + 18 : sx(t);
+  line.setAttribute('x1', X); line.setAttribute('x2', X); knob.setAttribute('cx', X);
+  zone.setAttribute('x', X); zone.setAttribute('width', Math.max(0, AX + AW + 18 - X));
+  zoneLab.setAttribute('x', AX + AW + 10); zoneLab.style.opacity = t > 0.93 ? 0 : 1;
+  document.getElementById('tho').textContent = t > 1 ? 'never' : t.toFixed(2);
+  let tp = 0, fp = 0, fn = 0, tn = 0;
+  pts.forEach(p => { const flag = p.s >= t; if (p.sick) flag ? tp++ : fn++; else flag ? fp++ : tn++;
+    p.c.setAttribute('stroke-width', flag ? 3.5 : 1.8); p.c.setAttribute('r', flag ? 6.4 : 5.4); });
+  const acc = (tp + tn) / 100, pre = tp + fp ? tp / (tp + fp) : 0, rec = tp / 10, f1 = pre + rec ? 2 * pre * rec / (pre + rec) : 0;
+  document.getElementById('acc').textContent = pct(acc); document.getElementById('pre').textContent = tp + fp ? pct(pre) : 'n/a';
+  document.getElementById('rec').textContent = pct(rec); document.getElementById('f1').textContent = f1.toFixed(2);
+  document.getElementById('msg').textContent = tp === 0 ? `${pct(acc)} accurate, and it misses every single sick patient. Accuracy is fooling you.`
+    : `Caught ${tp} of 10 sick patients, with ${fp} false alarm${fp === 1 ? '' : 's'}. ` + (rec >= .7 && pre >= .5 ? 'A useful model, even though accuracy barely moved.' : rec < .5 ? 'Still missing most of the sick.' : 'Lots of false alarms. Slide right a little.');
+}
+th.oninput = draw;
+document.getElementById('lazy').onclick = () => { th.value = 101; draw(); };
+document.getElementById('weighted').onclick = () => { th.value = 48; draw(); };
+function drag(e) { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640; th.value = Math.round(Math.max(0, Math.min(1.01, (x - AX) / AW)) * 100); draw(); }
+sv.addEventListener('pointerdown', e => { sv.setPointerCapture(e.pointerId); drag(e); sv.onpointermove = drag; });
+sv.addEventListener('pointerup', () => { sv.onpointermove = null; });
+draw();
+</script>
+</body></html>

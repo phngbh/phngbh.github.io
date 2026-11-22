@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 2: A SHAP explanation</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.pts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.fade { transition: opacity .45s, transform .45s; }
+@media (prefers-reduced-motion: reduce) { .fade { transition: none; } }
+</style></head><body>
+<div class="sk">
+  <h3>The ingredient list for one prediction</h3>
+  <p class="sub">SHAP starts from the average patient's risk and shows how much each feature pushes this patient's risk up or down.</p>
+  <div class="pts" id="pts">
+    <button data-p="0" aria-pressed="true">Patient A</button>
+    <button data-p="1" aria-pressed="false">Patient B</button>
+    <button data-p="2" aria-pressed="false">Patient C</button>
+  </div>
+  <div class="card"><svg id="sv" viewBox="0 0 620 352" role="img" aria-label="Waterfall chart of feature contributions from the average risk to this patient's predicted risk"></svg></div>
+  <div class="msg" id="msg" style="margin-top:10px"></div>
+  <p class="note">Made-up patients and contributions for a diabetes-risk model, for illustration.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, sv = document.getElementById('sv'), BASE = 0.30;
+const P = [
+  { f: [['HbA1c', '7.9%', .20], ['Age', '71 years', .14], ['BMI', '31', .08], ['Blood pressure', '150/95', .06], ['Exercise', '2 h/week', -.04], ['Smoking', 'yes', .04]],
+    m: 'High risk, mostly from HbA1c and age. A clinician can check each reason against the chart.' },
+  { f: [['Age', '34 years', -.06], ['Exercise', '5 h/week', -.05], ['HbA1c', '5.2%', -.05], ['Smoking', 'yes', .03], ['BMI', '22', -.03], ['Blood pressure', '118/76', -.02]],
+    m: 'Low risk overall, even though smoking pushes it up a little. The label shows both directions.' },
+  { f: [['BMI', '34', .11], ['Age', '58 years', .08], ['Smoking', 'never', -.06], ['Exercise', 'none', .03], ['HbA1c', '6.0%', .02], ['Blood pressure', '128/80', -.01]],
+    m: 'Medium risk, driven by BMI rather than blood sugar. A different patient, a different story.' }
+];
+const LX = 190, LW = 360, sx = v => LX + v * LW, RH = 34, Y0 = 62;
+let timers = [];
+function draw(k) {
+  timers.forEach(clearTimeout); timers = []; while (sv.firstChild) sv.removeChild(sv.firstChild);
+  const p = P[k], pred = BASE + p.f.reduce((a, f) => a + f[2], 0);
+  SK.text(sv, 10, 28, 'Prediction facts', { 'font-size': 26 });
+  SK.text(sv, 610, 28, 'Patient ' + 'ABC'[k], { 'font-size': 20, 'text-anchor': 'end' });
+  SK.el('line', { x1: 8, x2: 612, y1: 40, y2: 40, stroke: INK, 'stroke-width': 6 }, sv);
+  [0, .25, .5, .75, 1].forEach(v => { SK.el('line', { x1: sx(v), x2: sx(v), y1: 46, y2: Y0 + 7 * RH, stroke: INK, opacity: .1, 'stroke-width': 1.5 }, sv);
+    SK.text(sv, sx(v), Y0 + 7 * RH + 42, Math.round(v * 100) + '%', { 'text-anchor': 'middle', 'font-size': 14 }); });
+  SK.el('line', { x1: sx(BASE), x2: sx(BASE), y1: 46, y2: Y0 + 7 * RH + 6, stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '4 4' }, sv);
+  SK.text(sv, 10, Y0 + 2, 'Average patient', { 'font-size': 17 });
+  SK.text(sv, sx(BASE) + 8, Y0 + 2, Math.round(BASE * 100) + '%', { 'font-size': 17 });
+  let cum = BASE;
+  p.f.forEach((f, i) => {
+    const y = Y0 + (i + 1) * RH - 14, a = cum, b = cum + f[2]; cum = b;
+    const g = SK.el('g', { class: 'fade', opacity: 0 }, sv);
+    SK.el('line', { x1: 8, x2: 612, y1: y - 9, y2: y - 9, stroke: INK, opacity: .25, 'stroke-width': 1.5 }, g);
+    SK.text(g, 10, y + 15, f[0], { 'font-size': 17 });
+    SK.text(g, 120, y + 15, f[1], { 'font-size': 15, opacity: .75 });
+    const up = f[2] > 0, x = sx(Math.min(a, b)), w = Math.max(3, Math.abs(f[2]) * LW);
+    SK.el('rect', { x, y: y - 2, width: w, height: 22, rx: 6, fill: up ? '#FF8A65' : '#8EC9FF', stroke: INK, 'stroke-width': 2.5 }, g);
+    const tip = up ? x + w : x;
+    SK.el('path', { d: up ? `M${tip - 2} ${y + 3} l7 6 l-7 6` : `M${tip + 2} ${y + 3} l-7 6 l7 6`, fill: 'none', stroke: INK, 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    SK.text(g, up ? x + w + 12 : x - 12, y + 15, (up ? '+' : '−') + Math.round(Math.abs(f[2]) * 100) + ' pts', { 'font-size': 16, 'text-anchor': up ? 'start' : 'end' });
+    timers.push(setTimeout(() => g.setAttribute('opacity', 1), SK.reduced ? 0 : 200 + i * 380));
+  });
+  const fy = Y0 + 7 * RH;
+  const g = SK.el('g', { class: 'fade', opacity: 0 }, sv);
+  SK.el('line', { x1: 8, x2: 612, y1: fy - 12, y2: fy - 12, stroke: INK, 'stroke-width': 6 }, g);
+  SK.text(g, 10, fy + 16, 'Predicted risk', { 'font-size': 21 });
+  SK.el('circle', { cx: sx(pred), cy: fy + 8, r: 11, fill: '#FFD166', stroke: INK, 'stroke-width': 3 }, g);
+  SK.text(g, sx(pred) + (pred > .8 ? -18 : 18), fy + 15, Math.round(pred * 100) + '%', { 'font-size': 21, 'text-anchor': pred > .8 ? 'end' : 'start' });
+  timers.push(setTimeout(() => g.setAttribute('opacity', 1), SK.reduced ? 0 : 200 + 6 * 380));
+  document.getElementById('msg').textContent = p.m;
+  document.querySelectorAll('#pts button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === k));
+}
+document.getElementById('pts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) draw(+b.dataset.p); });
+draw(0);
+</script>
+</body></html>

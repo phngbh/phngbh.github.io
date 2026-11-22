@@ -1,0 +1,12 @@
+{% if page.series %}
+{% assign parts = site.posts | where: "series", page.series | sort: "series_part" %}
+<aside class="series-box" aria-label="{{ page.series }}">
+  <p class="series-tag">{{ page.series }}</p>
+  <ol>
+    {% for p in parts %}
+    <li>{% if p.url == page.url %}<span aria-current="page">{{ p.title }}</span>{% else %}<a href="{{ p.url }}">{{ p.title }}</a>{% endif %}{% if p.subtitle %}<small>{{ p.subtitle }}</small>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% if parts.size == 1 %}<p class="series-next">More parts are on the way.</p>{% endif %}
+</aside>
+{% endif %}

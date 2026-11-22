@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 5: Copy number and tumor purity</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+</style></head><body>
+<div class="sk">
+  <h3>Same tumor, watered down</h3>
+  <p class="sub">Six stretches of one tumor genome, each with a different copy number. Normal cells mixed into the sample pull every signal back toward "nothing to see".</p>
+  <div class="row"><label class="l" for="p">Tumor purity</label><input type="range" id="p" min="5" max="100" value="80"><output id="po">80%</output></div>
+  <svg id="s" viewBox="0 0 660 380" role="img" aria-label="Log ratio and B-allele frequency tracks across six genome segments that shrink toward normal as purity drops"></svg>
+  <div class="facts">
+    <div class="stat"><small>One-copy gain shifts log ratio by</small><b id="g"></b></div>
+    <div class="stat"><small>Noise in one probe or bin</small><b>± 0.15</b></div>
+    <div class="stat"><small>Average tumor ploidy</small><b id="pl"></b></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <p class="note">Simulated data. Each dot is one stretch of the genome (top) or one heterozygous SNP (bottom). Labels such as 2+1 mean two copies of one parent's chromosome and one of the other's.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, S = document.getElementById('s');
+const SEG = [
+  { a: 1, b: 1, n: 'normal', c: '#CFC8B8' }, { a: 2, b: 1, n: 'gain', c: '#FFD166' }, { a: 1, b: 0, n: 'loss', c: '#8EC9FF' },
+  { a: 2, b: 0, n: 'copy-neutral LOH', c: '#B7A8FF' }, { a: 1, b: 1, n: 'normal', c: '#CFC8B8' }, { a: 5, b: 1, n: 'amplification', c: '#FF8A65' }];
+const X0 = 50, SW = 98, NP = 34;
+const PSI = SEG.reduce((s, g) => s + g.a + g.b, 0) / SEG.length;
+const r = SK.rng(11);
+const noise = SEG.map(() => Array.from({ length: NP }, () => [SK.gauss(r), SK.gauss(r), r() < .5, r()]));
+// axes
+const LR = { top: 30, bot: 170, lo: -1.2, hi: 1.6 }, BF = { top: 215, bot: 335 };
+const yL = v => LR.bot - (Math.max(LR.lo, Math.min(LR.hi, v)) - LR.lo) / (LR.hi - LR.lo) * (LR.bot - LR.top);
+const yB = v => BF.bot - v * (BF.bot - BF.top);
+SK.text(S, 6, 18, 'Log ratio: tumor depth vs normal depth', { 'font-size': 16, opacity: .75 });
+SK.text(S, 6, 203, 'B-allele frequency: how reads split between the two parents', { 'font-size': 16, opacity: .75 });
+[[LR, yL(0), '0'], [LR, yL(1), '+1'], [LR, yL(-1), '−1']].forEach(([, y, t]) => { SK.el('line', { x1: X0, x2: X0 + SW * 6, y1: y, y2: y, stroke: INK, 'stroke-width': 1, opacity: .25 }, S); SK.text(S, X0 - 6, y + 5, t, { 'font-size': 14, 'text-anchor': 'end' }); });
+[0, .5, 1].forEach(v => { SK.el('line', { x1: X0, x2: X0 + SW * 6, y1: yB(v), y2: yB(v), stroke: INK, 'stroke-width': 1, opacity: .25 }, S); SK.text(S, X0 - 6, yB(v) + 5, v, { 'font-size': 14, 'text-anchor': 'end' }); });
+[LR, BF].forEach(A => SK.el('rect', { x: X0, y: A.top, width: SW * 6, height: A.bot - A.top, fill: 'none', stroke: INK, 'stroke-width': 2.5, rx: 6 }, S));
+SEG.forEach((g, i) => {
+  if (i) SK.el('line', { x1: X0 + SW * i, x2: X0 + SW * i, y1: LR.top, y2: BF.bot, stroke: INK, 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: .4 }, S);
+  SK.text(S, X0 + SW * i + SW / 2, 356, g.n, { 'font-size': 14, 'text-anchor': 'middle' });
+  SK.text(S, X0 + SW * i + SW / 2, 374, g.a + '+' + g.b, { 'font-size': 14, 'text-anchor': 'middle', opacity: .7 });
+});
+const dl = SEG.map(() => Array.from({ length: NP }, () => SK.el('circle', { r: 2.6, stroke: INK, 'stroke-width': .6 }, S)));
+const db = SEG.map(() => Array.from({ length: NP }, () => SK.el('circle', { r: 2.6, stroke: INK, 'stroke-width': .6 }, S)));
+const ml = SEG.map(() => SK.el('line', { stroke: INK, 'stroke-width': 4, 'stroke-linecap': 'round' }, S));
+const f2 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+function draw() {
+  const p = +document.getElementById('p').value / 100;
+  document.getElementById('po').textContent = Math.round(p * 100) + '%';
+  const den = p * PSI + 2 * (1 - p);
+  SEG.forEach((g, i) => {
+    const nT = g.a + g.b, lr = Math.log2((p * nT + 2 * (1 - p)) / den);
+    const baf = (p * g.b + (1 - p)) / (p * nT + 2 * (1 - p));
+    noise[i].forEach(([e1, e2, up, u], k) => {
+      const x = X0 + SW * i + 6 + u * (SW - 12);
+      dl[i][k].setAttribute('cx', x); dl[i][k].setAttribute('cy', yL(lr + 0.15 * e1)); dl[i][k].setAttribute('fill', g.c);
+      const bv = Math.max(0, Math.min(1, (up ? 1 - baf : baf) + 0.035 * e2));
+      db[i][k].setAttribute('cx', x); db[i][k].setAttribute('cy', yB(bv)); db[i][k].setAttribute('fill', g.c);
+    });
+    const L = ml[i]; L.setAttribute('x1', X0 + SW * i + 6); L.setAttribute('x2', X0 + SW * (i + 1) - 6); L.setAttribute('y1', yL(lr)); L.setAttribute('y2', yL(lr));
+  });
+  const gain = Math.log2((p * 3 + 2 * (1 - p)) / den) - Math.log2(2 / den);
+  document.getElementById('g').textContent = f2(gain);
+  document.getElementById('pl').textContent = PSI.toFixed(1);
+  const pc = Math.round(p * 100);
+  document.getElementById('msg').textContent = p > .6
+    ? `At ${pc}% purity every segment stands apart. The gain lifts the log ratio, the loss and LOH pull the two allele bands apart, and a caller can read off whole copy numbers.`
+    : p > .3
+    ? `At ${pc}% purity the steps are shrinking. The gain now moves the log ratio by only ${f2(gain)}, close to the noise in a single bin. The allele bands still help, which is why callers such as ASCAT and FACETS use both tracks at once.`
+    : `At ${pc}% purity most of what you see is normal cells. The gain and the loss nearly disappear into the noise, and only the amplification still stands out. Panels and liquid biopsies often sit in this range.`;
+}
+document.getElementById('p').oninput = draw;
+draw();
+</script>
+</body></html>

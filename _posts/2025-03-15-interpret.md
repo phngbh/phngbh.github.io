@@ -24,12 +24,12 @@ Interpretability in machine learning is one of the topics I paid attention to th
 <a id="chapter2"></a>
 Interpretability isn't just a fancy word, it’s crucial for translating ML models into real-world biomedical applications. It helps scientists uncover biomarkers, provides deeper mechanistic insights into diseases, and assists biotech and pharma in drug discovery. Equally important, interpretability boosts trust: doctors, researchers, and even patients can better accept and use ML tools when they understand what's behind predictions.
 
-Simpler models often provide better interpretability. For instance, let’s take a look at this cute picture comparing a decision tree and a deep neural network:
+Simpler models often provide better interpretability. For instance, let’s put a decision tree and a deep neural network side by side on the same patient:
 
-<div style="text-align: center;">
-  <img src="/assets/images/interpretability.jpeg" alt="Figure 1" style="max-width: 70%; height: auto;">
-  <p style="max-width: 80%; margin: auto; font-size: 10px;"><strong>Comparison between decision tree and deep neural network.</strong></p> 
-</div>
+<figure class="plate">
+<iframe class="fig" src="/assets/posts/interpretability/fig1-salad-vs-smoothie.html" title="Interactive comparison of a decision tree and a neural network" loading="lazy" style="width:100%;height:520px;border:0"></iframe>
+<figcaption><span class="fig-no">Figure 1</span> Change the patient and follow the tree's path. The network gives a number, and only an explanation method can list its ingredients.</figcaption>
+</figure>
 
 In the decision tree, we see exactly how decisions are made (e.g., age and gender directly influence the risk, and age is relatively more important). It’s as clear as preparing an organic fruit salad, you see exactly what's going in, fresh and straightforward! Conversely, the deep neural network is more like a premade smoothie, delicious but with mysterious ingredients blended together, leaving you guessing what's inside!
 
@@ -55,11 +55,29 @@ Fortunately, we have posthoc methods to make sense of these complex models after
 
 - [Integrated Gradients](https://proceedings.mlr.press/v70/sundararajan17a.html) : Integrated gradients measure the contribution of each input feature by integrating gradients along the path from a baseline input (often zero) to the actual input. It reveals how changing each input slightly affects the model’s prediction.
 
+<figure class="plate">
+<iframe class="fig" src="/assets/posts/interpretability/fig2-shap.html" title="Animated SHAP waterfall for three example patients" loading="lazy" style="width:100%;height:560px;border:0"></iframe>
+<figcaption><span class="fig-no">Figure 2</span> A SHAP explanation for one prediction at a time: start from the average risk and add each feature's push up or down.</figcaption>
+</figure>
+
+
 These methods act like nutritional labels or ingredient lists—turning your mysterious smoothie into something you can confidently savor!
+
+<figure class="plate">
+<iframe class="fig" src="/assets/posts/interpretability/fig3-integrated-gradients.html" title="Interactive walk-through of integrated gradients" loading="lazy" style="width:100%;height:640px;border:0"></iframe>
+<figcaption><span class="fig-no">Figure 3</span> Integrated gradients scales the input up from a blank baseline and adds up each feature's gradient along the way. Press play.</figcaption>
+</figure>
+
 
 ### 4. Incorporation of biological knowledge
 <a id="chapter5"></a>
 Adding biological expertise is like sprinkling some expert seasoning that you know exactly what it does onto your dish, it elevates the entire analysis. By integrating prior biological knowledge during feature selection, we do not only narrow down the search space to "relevant features", but also enhance interpretability by associating our features with prior biological knowledge that might boost mechanistic explaination. Resources like databases for molecular attributes and phenotype associations (e.g., KEGG, Reactome, Gene Ontology) significantly empower our interpretations.
+
+<figure class="plate">
+<iframe class="fig" src="/assets/posts/interpretability/fig4-prior-knowledge.html" title="Animation: model-selected genes sorted into known pathways" loading="lazy" style="width:100%;height:560px;border:0"></iframe>
+<figcaption><span class="fig-no">Figure 4</span> Pathway databases turn a gene list into a story, but some genes fit no known pathway. Those deserve a second look, not the bin.</figcaption>
+</figure>
+
 
 However, be cautious here, biological knowledge is limited. The current available knowledge might not be sufficient to explain all the variance within our examined dataset. Always pair it with unbiased approaches to ensure comprehensive and balanced analyses. 
 

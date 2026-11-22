@@ -39,3 +39,10 @@ plugins:
   - jekyll-feed
   - jekyll-sitemap
   - jekyll-seo-tag
+# Comments on blog posts, stored in this repo's GitHub Discussions (https://giscus.app).
+# Fill in repo_id and category_id from giscus.app to switch comments on.
+comments:
+  repo: phngbh/phngbh.github.io
+  repo_id: "R_kgDONo7TXw"
+  category: "Comments"
+  category_id: "DIC_kwDONo7TX84DLbax"

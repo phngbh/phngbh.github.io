@@ -12,5 +12,14 @@
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) {}
+    var giscus = document.querySelector('iframe.giscus-frame');
+    if (giscus) giscus.contentWindow.postMessage({ giscus: { setConfig: { theme: next === 'light' ? 'noborder_light' : 'transparent_dark' } } }, 'https://giscus.app');
+  });
+  // Interactive figures report their height so each frame fits its content.
+  addEventListener('message', function (e) {
+    if (!e.data || !e.data.figH) return;
+    document.querySelectorAll('iframe.fig').forEach(function (f) {
+      if (f.contentWindow === e.source) f.style.height = (e.data.figH + 4) + 'px';
+    });
   });
 </script>

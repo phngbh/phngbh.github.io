@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 3: Integrated gradients</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+</style></head><body>
+<div class="sk">
+  <h3>Walking from "nobody" to this patient</h3>
+  <p class="sub">Integrated gradients fades the patient in from a blank baseline and adds up how much each feature moved the prediction along the way.</p>
+  <svg id="sv" viewBox="0 0 640 420" role="img" aria-label="Feature values scaling up from zero, their accumulated attributions, and the model's prediction along the path"></svg>
+  <div class="row" style="margin-top:8px">
+    <button id="play">Play</button>
+    <label class="l" for="al">How far along</label><input type="range" id="al" min="0" max="100" value="100"><output id="alo">100%</output>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>Sum of attributions</small><b id="sum">0</b></div>
+    <div class="stat" style="background:var(--mint)"><small>Prediction − baseline</small><b id="diff">0</b></div>
+    <span class="sticker" id="chk">They match</span>
+  </div>
+  <p class="note">A toy logistic model. "Shoe size" has no effect on the model, so it earns nothing. At the end of the path the attributions always add up to the change in prediction.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, sv = document.getElementById('sv');
+const F = [['Age', .9, 1.6], ['HbA1c', .8, 2.0], ['Exercise', .7, -1.2], ['BMI', .5, .8], ['Shoe size', .6, 0]];
+const B = -1.6, COL = ['#FF9EB5', '#B7A8FF', '#8EE3C6', '#FFD166', '#E4E0D2'];
+const sig = z => 1 / (1 + Math.exp(-z));
+const z = a => B + a * F.reduce((s, f) => s + f[1] * f[2], 0);
+const f = a => sig(z(a));
+function attr(a) { const n = 200, out = F.map(() => 0); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n * a, g = sig(z(t)) * (1 - sig(z(t)));
+  F.forEach((ft, i) => out[i] += ft[1] * g * ft[2] * a / n); } return out; }
+// panels
+SK.text(sv, 10, 22, 'The patient, faded in', { 'font-size': 19 });
+SK.text(sv, 340, 22, 'Credit earned so far', { 'font-size': 19 });
+const rowsL = [], rowsR = [], RH = 36, Y = 42, BL = 110, BW = 180, AX = 470, AS = 330;
+F.forEach((ft, i) => { const y = Y + i * RH;
+  SK.text(sv, BL - 10, y + 18, ft[0], { 'font-size': 17, 'text-anchor': 'end' });
+  SK.el('rect', { x: BL, y: y + 2, width: BW, height: 22, rx: 6, fill: '#fff', stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '4 4' }, sv);
+  rowsL.push(SK.el('rect', { x: BL, y: y + 2, height: 22, rx: 6, fill: COL[i], stroke: INK, 'stroke-width': 2.5 }, sv));
+  rowsR.push([SK.el('rect', { y: y + 2, height: 22, rx: 6, fill: COL[i], stroke: INK, 'stroke-width': 2.5 }, sv), SK.text(sv, 0, y + 18, '', { 'font-size': 16 })]);
+});
+SK.el('line', { x1: AX, x2: AX, y1: Y - 6, y2: Y + 5 * RH, stroke: INK, 'stroke-width': 2.5 }, sv);
+SK.text(sv, AX - 6, Y + 5 * RH + 18, '← lowers risk', { 'font-size': 14, 'text-anchor': 'end', opacity: .7 });
+SK.text(sv, AX + 6, Y + 5 * RH + 18, 'raises risk →', { 'font-size': 14, opacity: .7 });
+// curve
+const CX = 60, CY = 250, CW = 560, CH = 130, cx = a => CX + a * CW, cy = v => CY + CH - v * CH;
+SK.el('rect', { x: CX, y: CY, width: CW, height: CH, rx: 12, fill: '#fff', stroke: INK, 'stroke-width': 3 }, sv);
+SK.text(sv, CX - 8, CY + 12, '100%', { 'font-size': 13, 'text-anchor': 'end' }); SK.text(sv, CX - 8, CY + CH, '0%', { 'font-size': 13, 'text-anchor': 'end' });
+SK.text(sv, CX, CY + CH + 22, 'baseline (blank)', { 'font-size': 15 }); SK.text(sv, CX + CW, CY + CH + 22, 'the real patient', { 'font-size': 15, 'text-anchor': 'end' });
+SK.text(sv, CX + 12, CY + 22, 'predicted risk along the path', { 'font-size': 15, opacity: .7 });
+const area = SK.el('path', { fill: '#FFD166', opacity: .45 }, sv);
+let d = ''; for (let i = 0; i <= 100; i++) d += (i ? 'L' : 'M') + cx(i / 100).toFixed(1) + ' ' + cy(f(i / 100)).toFixed(1);
+SK.el('path', { d, fill: 'none', stroke: INK, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, sv);
+const walker = SK.el('circle', { r: 10, fill: '#FFD166', stroke: INK, 'stroke-width': 3 }, sv);
+const al = document.getElementById('al');
+function draw() {
+  const a = al.value / 100; document.getElementById('alo').textContent = al.value + '%';
+  const at = attr(a);
+  F.forEach((ft, i) => { rowsL[i].setAttribute('width', Math.max(0, BW * ft[1] * a));
+    const v = at[i], w = Math.abs(v) * AS, [r, t] = rowsR[i];
+    r.setAttribute('x', v >= 0 ? AX : AX - w); r.setAttribute('width', Math.max(2, w));
+    t.setAttribute('x', v >= 0 ? AX + w + 8 : AX - w - 8); t.setAttribute('text-anchor', v >= 0 ? 'start' : 'end');
+    t.textContent = (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1); });
+  let p = `M${cx(0)} ${cy(0)}`; for (let i = 0; i <= 60; i++) { const t = i / 60 * a; p += `L${cx(t).toFixed(1)} ${cy(f(t)).toFixed(1)}`; } p += `L${cx(a)} ${cy(0)}Z`;
+  area.setAttribute('d', p); walker.setAttribute('cx', cx(a)); walker.setAttribute('cy', cy(f(a)));
+  const sum = at.reduce((s, v) => s + v, 0), diff = f(a) - f(0);
+  document.getElementById('sum').textContent = (sum * 100).toFixed(1) + ' pts';
+  document.getElementById('diff').textContent = (diff * 100).toFixed(1) + ' pts';
+  document.getElementById('chk').textContent = a === 1 ? 'They match: nothing lost' : 'Keep walking...';
+}
+al.oninput = draw;
+let anim = null;
+document.getElementById('play').onclick = () => { if (anim) return; let v = 0; al.value = 0; draw();
+  if (SK.reduced) { al.value = 100; draw(); return; }
+  anim = setInterval(() => { v += 2; al.value = v; draw(); if (v >= 100) { clearInterval(anim); anim = null; } }, 50); };
+draw();
+</script>
+</body></html>

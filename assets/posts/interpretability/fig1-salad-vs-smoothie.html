@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 1: Fruit salad versus smoothie</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
+.ctl .row { flex: 1; min-width: 240px; }
+.card h4 { font-weight: 400; font-size: 21px; margin: 0; }
+.card .why { min-height: 46px; font-size: 17px; margin-top: 6px; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.wire { stroke-dasharray: 6 6; animation: flow 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wire { animation: none; } }
+.lbl { transition: opacity .4s; }
+</style></head><body>
+<div class="sk">
+  <h3>Fruit salad or smoothie?</h3>
+  <p class="sub">Two models predict the same patient's risk. One shows its reasoning; the other blends it.</p>
+  <div class="ctl">
+    <div class="row"><label class="l" for="age">Patient age</label><input type="range" id="age" min="20" max="90" value="68"><output id="ageo">68</output></div>
+    <div class="row" style="flex:none"><button id="f" aria-pressed="false">Female</button><button id="m" aria-pressed="true">Male</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>Decision tree</h4>
+      <svg id="tree" viewBox="0 0 320 230" role="img" aria-label="Decision tree splitting on age and sex, with the path for the current patient highlighted"></svg>
+      <div class="why" id="whyT"></div></div>
+    <div class="card"><h4>Deep neural network</h4>
+      <svg id="net" viewBox="0 0 320 230" role="img" aria-label="Neural network whose inputs blend into a smoothie glass that fills with the predicted risk"></svg>
+      <div class="why" id="whyN"></div>
+      <button id="shap" aria-pressed="false" style="margin-top:6px">Read the ingredient label</button></div>
+  </div>
+  <p class="note">A toy model for illustration. The label uses Shapley values against an average patient (age 50, either sex).</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK;
+let age = 68, male = 1, shapOn = false;
+const RISK = { hi: 0.72, med: 0.46, ml: 0.24, lo: 0.09 };
+const leafOf = (a, m) => a > 60 ? (m ? 'hi' : 'med') : (a > 40 ? 'ml' : 'lo');
+const net = (a, m) => 1 / (1 + Math.exp(-(0.075 * (a - 58) + 0.75 * m - 0.55)));
+const pct = v => Math.round(v * 100) + '%';
+
+// tree
+const T = document.getElementById('tree');
+const N = { root: [160, 30, 'Age > 60?'], sex: [80, 105, 'Male?'], age2: [240, 105, 'Age > 40?'],
+  hi: [36, 190, 'High'], med: [120, 190, 'Medium'], ml: [200, 190, 'Low-med'], lo: [284, 190, 'Low'] };
+const E = [['root', 'sex', 'yes'], ['root', 'age2', 'no'], ['sex', 'hi', 'yes'], ['sex', 'med', 'no'], ['age2', 'ml', 'yes'], ['age2', 'lo', 'no']];
+const edgeEl = {}, nodeEl = {};
+E.forEach(([a, b, lab]) => { const [x1, y1] = N[a], [x2, y2] = N[b];
+  edgeEl[b] = SK.el('line', { x1, y1, x2, y2, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, T);
+  SK.text(T, (x1 + x2) / 2 + (x2 < x1 ? -12 : 12), (y1 + y2) / 2, lab, { 'font-size': 14, 'text-anchor': 'middle' }); });
+const LEAFC = { hi: '#FF8A65', med: '#FFD166', ml: '#BFE6A0', lo: '#8EE3C6' };
+Object.entries(N).forEach(([k, [x, y, t]]) => { const leaf = k in RISK, w = leaf ? 70 : 92;
+  const g = SK.el('g', {}, T);
+  nodeEl[k] = SK.el('rect', { x: x - w / 2, y: y - 15, width: w, height: 30, rx: leaf ? 15 : 8, fill: leaf ? LEAFC[k] : '#fff', stroke: INK, 'stroke-width': 3 }, g);
+  SK.text(g, x, y + 6, t, { 'text-anchor': 'middle', 'font-size': 17 });
+  if (leaf) SK.text(g, x, y + 34, pct(RISK[k]), { 'text-anchor': 'middle', 'font-size': 15 }); });
+const token = SK.el('g', { class: 'anim' }, T);
+SK.el('circle', { r: 9, fill: '#B7A8FF', stroke: INK, 'stroke-width': 2.5 }, token);
+SK.el('circle', { cx: -3, cy: -2, r: 1.6, fill: INK }, token); SK.el('circle', { cx: 3, cy: -2, r: 1.6, fill: INK }, token);
+
+// network
+const Nn = document.getElementById('net');
+const IN = [[30, 70, 'Age'], [30, 150, 'Sex']], HID = [40, 78, 116, 154, 192].map(y => [120, y]), OUT = [200, 115];
+const R = SK.rng(4), wires = [];
+IN.forEach(a => HID.forEach(h => wires.push(SK.el('line', { x1: a[0], y1: a[1], x2: h[0], y2: h[1], stroke: R() > .5 ? '#FF9EB5' : '#8EC9FF', 'stroke-width': 1.5 + 3 * R(), class: 'wire', opacity: .9 }, Nn))));
+HID.forEach(h => wires.push(SK.el('line', { x1: h[0], y1: h[1], x2: OUT[0], y2: OUT[1], stroke: '#B7A8FF', 'stroke-width': 1.5 + 3 * R(), class: 'wire' }, Nn)));
+IN.forEach(([x, y, t]) => { SK.el('circle', { cx: x, cy: y, r: 15, fill: '#fff', stroke: INK, 'stroke-width': 3 }, Nn); SK.text(Nn, x, y + 34, t, { 'text-anchor': 'middle', 'font-size': 15 }); });
+HID.forEach(([x, y]) => SK.el('circle', { cx: x, cy: y, r: 11, fill: '#E4E0D2', stroke: INK, 'stroke-width': 2.5 }, Nn));
+SK.el('circle', { cx: OUT[0], cy: OUT[1], r: 14, fill: '#B7A8FF', stroke: INK, 'stroke-width': 3 }, Nn);
+SK.text(Nn, 120, 222, '?  ?  ?', { 'text-anchor': 'middle', 'font-size': 16, opacity: .6 });
+// glass
+const GX = 236, GY = 60, GW = 64, GH = 130;
+const glassPath = `M${GX} ${GY} L${GX + GW} ${GY} L${GX + GW - 10} ${GY + GH} L${GX + 10} ${GY + GH} Z`;
+const gc = SK.el('clipPath', { id: 'gl' }, SK.el('defs', {}, Nn)); SK.el('path', { d: glassPath }, gc);
+const fillR = SK.el('rect', { x: GX, width: GW, fill: '#C79BEA', 'clip-path': 'url(#gl)', class: 'anim' }, Nn);
+SK.el('path', { d: glassPath, fill: 'none', stroke: INK, 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, Nn);
+SK.el('path', { d: `M${GX + GW - 18} ${GY - 22} L${GX + GW - 30} ${GY + 30}`, stroke: '#FF6B6B', 'stroke-width': 5, 'stroke-linecap': 'round' }, Nn);
+const glassT = SK.text(Nn, GX + GW / 2, GY + GH + 26, '', { 'text-anchor': 'middle', 'font-size': 18 });
+SK.el('path', { d: `M${OUT[0] + 15} ${OUT[1]} Q ${GX - 6} ${OUT[1] - 40} ${GX + 12} ${GY + 6}`, fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '3 4' }, Nn);
+// ingredient label
+const L = SK.el('g', { class: 'lbl', opacity: 0, transform: 'rotate(-2 160 40)' }, Nn);
+SK.el('rect', { x: 62, y: 2, width: 236, height: 82, rx: 6, fill: '#fff', stroke: INK, 'stroke-width': 3 }, L);
+SK.text(L, 72, 24, 'Ingredients (SHAP)', { 'font-size': 17 });
+SK.el('line', { x1: 70, x2: 290, y1: 32, y2: 32, stroke: INK, 'stroke-width': 3 }, L);
+const lb = [SK.text(L, 72, 53, '', { 'font-size': 16 }), SK.text(L, 72, 75, '', { 'font-size': 16 })];
+
+function shapley() { const b = [50, 0.5];
+  const f = (a, m) => net(a, m);
+  const pa = 0.5 * ((f(age, b[1]) - f(b[0], b[1])) + (f(age, male) - f(b[0], male)));
+  const ps = 0.5 * ((f(b[0], male) - f(b[0], b[1])) + (f(age, male) - f(age, b[1])));
+  return [pa, ps, f(b[0], b[1])]; }
+const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' pts';
+function draw() {
+  document.getElementById('ageo').textContent = age;
+  document.getElementById('f').setAttribute('aria-pressed', !male); document.getElementById('m').setAttribute('aria-pressed', !!male);
+  const leaf = leafOf(age, male), path = age > 60 ? ['sex', leaf] : ['age2', leaf];
+  Object.keys(edgeEl).forEach(k => { const on = path.includes(k); edgeEl[k].setAttribute('stroke', on ? '#F0B429' : INK); edgeEl[k].setAttribute('stroke-width', on ? 7 : 3); edgeEl[k].setAttribute('opacity', on ? 1 : .35); });
+  Object.keys(nodeEl).forEach(k => nodeEl[k].setAttribute('stroke-width', k === 'root' || path.includes(k) ? 4.5 : 2));
+  token.style.transform = `translate(${N[leaf][0] + 28}px, ${N[leaf][1] - 18}px)`;
+  const s = male ? 'male' : 'female';
+  document.getElementById('whyT').textContent = age > 60 ? `Age ${age} is over 60, and ${s} → ${N[leaf][2].toLowerCase()} risk (${pct(RISK[leaf])}). Every step is readable.`
+    : `Age ${age} is ${age > 40 ? 'over 40' : '40 or under'}; sex isn't even checked → ${N[leaf][2].toLowerCase()} risk (${pct(RISK[leaf])}).`;
+  const r = net(age, male);
+  fillR.setAttribute('y', GY + GH * (1 - r)); fillR.setAttribute('height', GH * r);
+  glassT.textContent = 'risk ' + pct(r);
+  const [pa, ps, base] = shapley();
+  lb[0].textContent = `Age ${age}: ${sgn(pa)}`; lb[1].textContent = `${male ? 'Male' : 'Female'}: ${sgn(ps)}   (avg ${pct(base)})`;
+  L.setAttribute('opacity', shapOn ? 1 : 0);
+  document.getElementById('whyN').textContent = shapOn ? `Average patient ${pct(base)}, age adds ${sgn(pa)}, sex adds ${sgn(ps)}. Now the smoothie has a label.`
+    : `Risk ${pct(r)}. Tasty, but which ingredients made it?`;
+}
+document.getElementById('age').oninput = e => { age = +e.target.value; draw(); };
+document.getElementById('f').onclick = () => { male = 0; draw(); };
+document.getElementById('m').onclick = () => { male = 1; draw(); };
+document.getElementById('shap').onclick = e => { shapOn = !shapOn; e.target.setAttribute('aria-pressed', shapOn); e.target.textContent = shapOn ? 'Hide the label' : 'Read the ingredient label'; draw(); };
+draw();
+</script>
+</body></html>

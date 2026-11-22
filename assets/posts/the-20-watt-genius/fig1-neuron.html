@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figure 1: Anatomy of a neuron</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+html,body{margin:0;background:transparent}
+body{padding:4px 10px 12px 4px}
+.nf{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#2F2A44;background:#FFF4DE;border:3px solid #2F2A44;border-radius:22px 26px 20px 28px;padding:12px;box-shadow:4px 4px 0 #2F2A44}
+.nf svg{width:100%;height:auto;display:block}
+.nf svg text{font-family:'Patrick Hand','Comic Sans MS',cursive;fill:#2F2A44}
+.nf ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:17px;line-height:1.2}
+.nf li{display:flex;gap:8px;align-items:flex-start}
+.nf li i{flex:none;width:24px;height:24px;border-radius:50%;background:#FFD166;border:2.5px solid #2F2A44;font-style:normal;font-size:15px;line-height:20px;text-align:center}
+.nf li b{font-weight:400;font-size:18px}
+@media(max-width:560px){.nf ol{grid-template-columns:1fr}}
+</style></head><body>
+<div class="nf">
+<svg id="sv" viewBox="0 0 760 470" role="img" aria-label="Illustrated neuron with numbered parts from dendrites on the left, through the cell body and a myelinated axon, to axon terminals meeting a next neuron at a synapse, with a zoomed inset of the synapse"></svg>
+<ol>
+<li><i>1</i><span><b>Dendrites</b>: branching antennas that receive signals from thousands of other neurons.</span></li>
+<li><i>2</i><span><b>Dendritic spines</b>: tiny knobs where most connections land. They grow and shrink as you learn.</span></li>
+<li><i>3</i><span><b>Cell body (soma)</b>: adds up every incoming nudge, both "go" and "stop".</span></li>
+<li><i>4</i><span><b>Nucleus</b>: holds the DNA and runs the cell's upkeep.</span></li>
+<li><i>5</i><span><b>Axon hillock</b>: the decision point. If the total reaches about -55 mV (from a resting -70 mV), a spike starts here.</span></li>
+<li><i>6</i><span><b>Axon</b>: the long cable that carries the spike away. It can be over a meter long in the human body.</span></li>
+<li><i>7</i><span><b>Myelin sheath</b>: fatty insulation made by support cells. It speeds the signal up a lot.</span></li>
+<li><i>8</i><span><b>Node of Ranvier</b>: a gap in the insulation where the spike is re-boosted, so it hops from node to node.</span></li>
+<li><i>9</i><span><b>Axon terminals</b>: branching ends with little bulbs full of chemical messengers.</span></li>
+<li><i>10</i><span><b>Synapse</b>: where one neuron hands the message to the next. Zoomed in at the bottom.</span></li>
+<li><i>11</i><span><b>Vesicles</b>: tiny bubbles packed with neurotransmitter. One fuses with the membrane when a spike arrives.</span></li>
+<li><i>12</i><span><b>Neurotransmitter</b>: the chemical messenger. It drifts across the gap.</span></li>
+<li><i>13</i><span><b>Receptors</b>: docking sites on the next neuron. They open channels that nudge its voltage up or down.</span></li>
+<li><i>14</i><span><b>Synaptic cleft</b>: the gap, only about 20 nm wide. Crossing it takes a fraction of a millisecond.</span></li>
+</ol>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg',INK='#2F2A44',sv=document.getElementById('sv');
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e;}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=rng(7);
+const defs=el('defs',{});
+function grad(id,type,stops,attrs){const g=el(type,Object.assign({id},attrs||{}),defs);stops.forEach(s=>el('stop',{offset:s[0],'stop-color':s[1]},g));}
+grad('somaG','radialGradient',[[0,'#FFD6E0'],[1,'#FF86A8']],{cx:'40%',cy:'35%',r:'75%'});
+grad('nucG','radialGradient',[[0,'#D3C9FF'],[1,'#7E6BE0']],{cx:'40%',cy:'35%',r:'70%'});
+grad('myG','linearGradient',[[0,'#FFF6D6'],[1,'#F2C65A']],{x1:0,y1:0,x2:0,y2:1});
+grad('bulbG','radialGradient',[[0,'#FFE9A8'],[1,'#F0B429']],{cx:'40%',cy:'35%',r:'70%'});
+grad('nextG','linearGradient',[[0,'#D6CCFF'],[1,'#9D8CF0']],{x1:0,y1:0,x2:1,y2:1});
+const cp=el('clipPath',{id:'clipI'},defs);el('circle',{cx:0,cy:0,r:88},cp);
+const DEND='#FF8FAF';
+const paths=[
+['M146 182 C122 158 98 134 72 108',9],['M128 214 C98 214 70 218 40 214',9],['M146 246 C120 268 98 294 72 318',9],
+['M100 138 C92 112 82 94 74 74',6],['M100 138 C80 136 58 140 38 128',6],['M72 108 C60 98 50 86 42 70',6],
+['M88 217 C74 200 56 194 34 190',6],['M88 217 C74 236 56 242 36 248',6],['M98 292 C78 284 58 288 40 276',6],
+['M98 292 C104 312 100 328 90 342',6],['M72 318 C60 330 50 342 40 352',6],
+['M74 74 C68 66 64 58 62 50',3.5],['M74 74 C80 66 86 60 92 56',3.5],['M38 128 C30 124 24 118 20 110',3.5],['M38 128 C30 136 24 140 18 146',3.5],
+['M34 190 C26 184 20 180 14 178',3.5],['M34 190 C26 196 20 198 14 200',3.5],['M36 248 C28 244 22 242 16 240',3.5],['M36 248 C28 254 22 258 16 262',3.5],
+['M90 342 C84 352 78 358 72 364',3.5],['M90 342 C98 350 102 356 106 362',3.5],['M40 352 C32 356 26 362 22 368',3.5]];
+const gOut=el('g',{}),gSp=el('g',{}),gFill=el('g',{});
+paths.forEach(([d,w])=>{el('path',{d,fill:'none',stroke:INK,'stroke-width':w+3.5,'stroke-linecap':'round'},gOut);});
+paths.forEach(([d,w])=>{const p=el('path',{d,fill:'none',stroke:DEND,'stroke-width':w,'stroke-linecap':'round'},gFill);
+  if(w<=6){const L=p.getTotalLength();let sgn=1;for(let s=12;s<L-6;s+=14+R()*8){const a=p.getPointAtLength(s),b=p.getPointAtLength(s+1);let tx=b.x-a.x,ty=b.y-a.y;const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;const nx=-ty*sgn,ny=tx*sgn;sgn=-sgn;const len=5.5+R()*2;
+    el('line',{x1:a.x,y1:a.y,x2:a.x+nx*len,y2:a.y+ny*len,stroke:INK,'stroke-width':2.4,'stroke-linecap':'round'},gSp);
+    el('circle',{cx:a.x+nx*(len+1.5),cy:a.y+ny*(len+1.5),r:2.6,fill:DEND,stroke:INK,'stroke-width':1.8},gSp);}}});
+el('path',{d:'M214 196 C230 202 244 207 258 209 L258 218 C244 220 230 226 214 232 Z',fill:'url(#somaG)',stroke:INK,'stroke-width':3,'stroke-linejoin':'round'});
+const A='M257 213 C330 205 385 223 450 213 S540 207 562 213';
+el('path',{d:A,fill:'none',stroke:INK,'stroke-width':8,'stroke-linecap':'round'});
+const ax=el('path',{d:A,fill:'none',stroke:DEND,'stroke-width':4,'stroke-linecap':'round'});
+const AL=ax.getTotalLength(),pt=s=>ax.getPointAtLength(s);
+const segPts=[];
+for(let i=0;i<6;i++){const s0=42+i*45,mid=s0+18,p=pt(mid),a=pt(mid-1),b=pt(mid+1),deg=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+  const g=el('g',{transform:`translate(${p.x},${p.y}) rotate(${deg})`});
+  el('rect',{x:-18,y:-15,width:36,height:30,rx:13,fill:'url(#myG)',stroke:INK,'stroke-width':3},g);
+  el('path',{d:'M-12 -8 Q0 -2 12 -8',fill:'none',stroke:'rgba(47,42,68,.35)','stroke-width':1.6},g);
+  el('path',{d:'M-12 8 Q0 2 12 8',fill:'none',stroke:'rgba(47,42,68,.35)','stroke-width':1.6},g);
+  segPts.push(p);}
+const nodeP=pt(42+3*45+36+4.5);
+[['M562 213 C582 200 598 184 612 168'],['M562 213 C590 213 610 213 628 213'],['M562 213 C582 228 598 244 612 260']].forEach(([d])=>{
+  el('path',{d,fill:'none',stroke:INK,'stroke-width':8,'stroke-linecap':'round'});el('path',{d,fill:'none',stroke:DEND,'stroke-width':4,'stroke-linecap':'round'});});
+[[614,166],[634,213],[614,262]].forEach(([bx,by])=>{el('ellipse',{cx:bx,cy:by,rx:13,ry:11,fill:'url(#bulbG)',stroke:INK,'stroke-width':3});
+  [[-4,-3],[4,2],[-2,4]].forEach(o=>el('circle',{cx:bx+o[0],cy:by+o[1],r:2.4,fill:'#fff',stroke:INK,'stroke-width':1.4}));});
+el('path',{d:'M662 140 C700 128 740 150 744 213 C740 276 700 298 662 286 C672 250 672 176 662 140Z',fill:'url(#nextG)',stroke:INK,'stroke-width':3});
+const tn=el('text',{x:712,y:218,'text-anchor':'middle','font-size':15});tn.textContent='next';
+const tn2=el('text',{x:712,y:234,'text-anchor':'middle','font-size':15});tn2.textContent='neuron';
+el('path',{d:'M128 200 C120 170 150 165 170 170 C195 160 220 175 218 205 C230 225 215 255 190 258 C170 270 140 262 133 240 C118 230 118 212 128 200Z',fill:'url(#somaG)',stroke:INK,'stroke-width':3.5,'stroke-linejoin':'round'});
+for(let i=0;i<26;i++){const a=R()*6.28,r=R()*34;const x=172+Math.cos(a)*r*1.05,y=214+Math.sin(a)*r*0.9;if(Math.hypot(x-172,y-214)>22)el('circle',{cx:x,cy:y,r:1.4,fill:'rgba(47,42,68,.35)'});}
+el('circle',{cx:172,cy:214,r:19,fill:'url(#nucG)',stroke:INK,'stroke-width':2.8});
+el('circle',{cx:177,cy:209,r:5.5,fill:'#4B3FA8',stroke:INK,'stroke-width':1.6});
+el('ellipse',{cx:155,cy:187,rx:12,ry:6,fill:'rgba(255,255,255,.4)',transform:'rotate(-25 155 187)'});
+el('circle',{cx:634,cy:213,r:27,fill:'none',stroke:INK,'stroke-width':2.2,'stroke-dasharray':'5 4'});
+el('line',{x1:616,y1:234,x2:522,y2:326,stroke:INK,'stroke-width':2,'stroke-dasharray':'5 4'});
+el('line',{x1:652,y1:234,x2:655,y2:312,stroke:INK,'stroke-width':2,'stroke-dasharray':'5 4'});
+const cx=590,cy=372;
+el('circle',{cx,cy,r:88,fill:'#FFF9EC'});
+const I=el('g',{transform:`translate(${cx},${cy})`});
+const IC=el('g',{'clip-path':'url(#clipI)'},I);
+el('rect',{x:-90,y:-14,width:180,height:28,fill:'#FFF0C7'},IC);
+el('path',{d:'M-90 -90 H90 V-20 C60 -8 30 -12 0 -14 C-30 -12 -60 -8 -90 -20Z',fill:'url(#bulbG)',stroke:INK,'stroke-width':3},IC);
+el('path',{d:'M-90 20 C-60 10 -30 14 0 12 C30 14 60 10 90 20 V90 H-90Z',fill:'url(#nextG)',stroke:INK,'stroke-width':3},IC);
+[[-44,-46],[-10,-58],[26,-50],[-26,-28],[40,-44],[8,-34]].forEach(([x,y])=>{el('circle',{cx:x,cy:y,r:9,fill:'#fff',stroke:INK,'stroke-width':2},IC);el('circle',{cx:x-2.5,cy:y-1,r:2.2,fill:'#FF6B6B'},IC);el('circle',{cx:x+2.8,cy:y+2.2,r:2.2,fill:'#FF6B6B'},IC);});
+el('path',{d:'M-9 -19 C-9 -11 9 -11 9 -19',fill:'#fff',stroke:INK,'stroke-width':2},IC);
+[[-14,-4],[-4,3],[8,-5],[16,4],[0,8],[24,-1],[-24,5]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:3.2,fill:'#FF6B6B',stroke:INK,'stroke-width':1.2},IC));
+[-40,-14,16,42].forEach(x=>{el('path',{d:`M${x-8} 6 L${x} 16 L${x+8} 6`,fill:'none',stroke:INK,'stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},IC);el('path',{d:`M${x-8} 6 L${x} 16 L${x+8} 6`,fill:'none',stroke:'#FFD166','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'},IC);});
+el('line',{x1:60,y1:-14,x2:60,y2:12,stroke:INK,'stroke-width':2},IC);el('line',{x1:55,y1:-14,x2:65,y2:-14,stroke:INK,'stroke-width':2},IC);el('line',{x1:55,y1:12,x2:65,y2:12,stroke:INK,'stroke-width':2},IC);
+const t20=el('text',{x:60,y:-20,'text-anchor':'middle','font-size':13},IC);t20.textContent='20 nm';
+el('circle',{cx,cy,r:88,fill:'none',stroke:INK,'stroke-width':3.5});
+[['signals come in',96,38,'start'],['signals go out',632,104,'start'],['spike travels this way  ➜',330,268,'start']].forEach(([t,x,y,a])=>{const e=el('text',{x,y,'font-size':16,'text-anchor':a,opacity:.85});e.textContent=t;});
+function badge(n,x,y){const g=el('g',{});el('circle',{cx:x,cy:y,r:11.5,fill:'#FFD166',stroke:INK,'stroke-width':2.5},g);const t=el('text',{x,y:y+5,'text-anchor':'middle','font-size':15},g);t.textContent=n;}
+[[1,84,100],[2,112,338],[3,148,236],[4,190,228],[5,240,190],[6,277,237],[7,segPts[2].x,segPts[2].y-26],[8,nodeP.x,nodeP.y+28],[9,596,148],[10,652,250]].forEach(b=>badge(...b));
+[[11,cx-58,cy-62],[12,cx-46,cy+0],[13,cx+50,cy+40],[14,cx+72,cy-2]].forEach(b=>badge(...b));
+const g=el('g',{});el('circle',{r:15,fill:'rgba(255,209,102,.45)'},g);el('circle',{r:7,fill:'#FFD166',stroke:INK,'stroke-width':2.5},g);
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function place(u){const p=pt(u*AL);g.setAttribute('transform',`translate(${p.x},${p.y})`);}
+if(reduce)place(0.5);else{let t0=null;(function f(t){if(t0===null)t0=t;place(((t-t0)%3200)/3200);requestAnimationFrame(f);})(performance.now());}
+</script>
+<script>(function(){var w0=innerWidth,tt;function r(){parent.postMessage({figH:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*');}addEventListener('load',r);if(window.ResizeObserver)new ResizeObserver(r).observe(document.body);addEventListener('resize',function(){clearTimeout(tt);tt=setTimeout(function(){if(window.__reloadOnResize&&Math.abs(innerWidth-w0)>20)location.reload();else r();},300);});setTimeout(r,300);})();</script>
+</body></html>

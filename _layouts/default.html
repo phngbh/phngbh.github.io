@@ -14,6 +14,8 @@
             {% for section in page.sections %}<a href="#{{ section.id | replace: ' ', '' }}">{{ section.title }}</a>{% endfor %}
           </details>
           {{ content }}
+          {% include series.html %}
+          {% include comments.html %}
         </article>
         <nav class="toc" aria-label="On this page">
           <b>On this page</b>
@@ -24,6 +26,8 @@
       <article class="prose">
           {% include titleblock.html %}
         {{ content }}
+        {% include series.html %}
+          {% include comments.html %}
       </article>
       {% endif %}
     </main>

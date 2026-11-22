@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 4: One lucky split versus cross-validation</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.modes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 16px; margin-top: 8px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend em { width: 16px; height: 16px; border: 3px solid var(--ink); border-radius: 5px; display: inline-block; }
+.fade { transition: opacity .45s; }
+@media (prefers-reduced-motion: reduce) { .fade { transition: none; } }
+</style></head><body>
+<div class="sk">
+  <h3>Don't trust one lucky split</h3>
+  <p class="sub">The same model and the same 20 samples, tested two ways.</p>
+  <div class="modes">
+    <button id="m1" aria-pressed="true">One train-test split</button>
+    <button id="m2" aria-pressed="false">Stratified 5-fold cross-validation</button>
+    <button id="go">Split again</button>
+  </div>
+  <svg id="sv" viewBox="0 0 640 330" role="img" aria-label="Rows of 20 samples showing which ones are used for testing, with the resulting scores plotted on a scale"></svg>
+  <div class="legend">
+    <span><em style="background:#8EE3C6"></em>train</span><span><em style="background:#FFD166"></em>test</span>
+    <span><em style="background:#fff;border-color:#FF8A65"></em>rare-class sample</span>
+  </div>
+  <div class="msg" id="msg" style="margin-top:10px"></div>
+  <p class="note">Scores are illustrative.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, sv = document.getElementById('sv'), R = SK.rng(3);
+const N = 20, SQ = 22, GX = 120, RH = 34;
+const rare = new Set([2, 7, 13, 18]);              // one rare sample per fold after stratifying
+const FOLD = i => Math.floor(i / 4);
+const CV = [0.81, 0.77, 0.86, 0.74, 0.83];
+const SPLITS = [0.95, 0.68, 0.88, 0.61, 0.92, 0.79, 0.71, 0.97];
+let mode = 1, splitN = 0, history = [], timers = [];
+const AXY = 290, AX0 = 120, AXW = 480, sxs = v => AX0 + (v - 0.5) / 0.5 * AXW;
+function clear() { timers.forEach(clearTimeout); timers = []; while (sv.firstChild) sv.removeChild(sv.firstChild); }
+function axis() {
+  SK.el('line', { x1: AX0, x2: AX0 + AXW, y1: AXY, y2: AXY, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+  [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach(v => { SK.el('line', { x1: sxs(v), x2: sxs(v), y1: AXY - 5, y2: AXY + 5, stroke: INK, 'stroke-width': 2.5 }, sv); SK.text(sv, sxs(v), AXY + 24, v.toFixed(1), { 'text-anchor': 'middle', 'font-size': 15 }); });
+  SK.text(sv, AX0 - 12, AXY + 5, 'score', { 'text-anchor': 'end', 'font-size': 16 });
+}
+function row(y, testOf, label) {
+  const g = SK.el('g', { class: 'fade', opacity: 0 }, sv);
+  SK.text(g, GX - 12, y + SQ / 2 + 6, label, { 'text-anchor': 'end', 'font-size': 16 });
+  for (let i = 0; i < N; i++) {
+    const t = testOf(i);
+    SK.el('rect', { x: GX + i * (SQ + 2), y, width: SQ, height: SQ, rx: 5, fill: t ? '#FFD166' : '#8EE3C6', stroke: rare.has(i) ? '#E0603C' : INK, 'stroke-width': rare.has(i) ? 4 : 2.2 }, g);
+  }
+  return g;
+}
+function dot(v, color, big) {
+  const g = SK.el('g', { class: 'fade', opacity: 0 }, sv);
+  SK.el('circle', { cx: sxs(v), cy: AXY - 16, r: big ? 10 : 8, fill: color, stroke: INK, 'stroke-width': 2.5 }, g);
+  return g;
+}
+const show = (el, ms) => timers.push(setTimeout(() => el.setAttribute('opacity', 1), SK.reduced ? 0 : ms));
+const msg = t => document.getElementById('msg').textContent = t;
+
+function single() {
+  clear(); axis();
+  const v = SPLITS[splitN % SPLITS.length];
+  const idx = Array.from({ length: N }, (_, i) => i).sort(() => R() - .5).slice(0, 4);
+  const r = row(40, i => idx.includes(i), 'split ' + (splitN + 1)); show(r, 50);
+  const s = SK.text(sv, GX + N * (SQ + 2) + 8, 40 + SQ / 2 + 6, v.toFixed(2), { 'font-size': 20, class: 'fade', opacity: 0 }); show(s, 350);
+  history.push(v);
+  history.forEach((h, k) => show(dot(h, k === history.length - 1 ? '#FFD166' : '#E4E0D2', k === history.length - 1), 400));
+  const lo = Math.min(...history), hi = Math.max(...history);
+  SK.text(sv, AX0, 120, history.length > 1 ? `${history.length} splits so far: anywhere from ${lo.toFixed(2)} to ${hi.toFixed(2)}` : 'Press "Split again" a few times.', { 'font-size': 18 });
+  const testRare = idx.filter(i => rare.has(i)).length;
+  msg(v > 0.9 ? `Score ${v.toFixed(2)}. Lucky! ${testRare === 0 ? 'The test set held none of the hard, rare-class samples.' : 'The test set happened to be easy.'} Publish this and you will be disappointed later.`
+    : v < 0.7 ? `Score ${v.toFixed(2)}. Unlucky split. Same model, very different verdict.` : `Score ${v.toFixed(2)}. Which split is the truth? You can't tell from one.`);
+  splitN++;
+}
+function cv() {
+  clear(); axis();
+  for (let k = 0; k < 5; k++) {
+    const y = 16 + k * RH;
+    const r = row(y, i => FOLD(i) === k, 'round ' + (k + 1)); show(r, 150 + k * 550);
+    const s = SK.text(sv, GX + N * (SQ + 2) + 8, y + SQ / 2 + 6, CV[k].toFixed(2), { 'font-size': 20, class: 'fade', opacity: 0 }); show(s, 450 + k * 550);
+    show(dot(CV[k], '#8EE3C6'), 450 + k * 550);
+  }
+  const mean = CV.reduce((a, b) => a + b) / 5, sd = Math.sqrt(CV.reduce((a, b) => a + (b - mean) ** 2, 0) / 4);
+  const g = SK.el('g', { class: 'fade', opacity: 0 }, sv);
+  SK.el('line', { x1: sxs(mean - sd), x2: sxs(mean + sd), y1: AXY - 38, y2: AXY - 38, stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+  SK.el('circle', { cx: sxs(mean), cy: AXY - 38, r: 9, fill: '#FFD166', stroke: INK, 'stroke-width': 3 }, g);
+  SK.text(g, sxs(mean + sd) + 10, AXY - 32, `mean ${mean.toFixed(2)} ± ${sd.toFixed(2)}`, { 'font-size': 18 });
+  show(g, 3100);
+  msg('Every sample gets one turn in the test set, and each fold keeps one rare-class sample. Five scores give an honest average and a sense of the spread.');
+}
+function setMode(m) { mode = m; document.getElementById('m1').setAttribute('aria-pressed', m === 1); document.getElementById('m2').setAttribute('aria-pressed', m === 2);
+  document.getElementById('go').textContent = m === 1 ? 'Split again' : 'Replay'; m === 1 ? single() : cv(); }
+document.getElementById('m1').onclick = () => { history = []; splitN = 0; setMode(1); };
+document.getElementById('m2').onclick = () => setMode(2);
+document.getElementById('go').onclick = () => mode === 1 ? single() : cv();
+setMode(1);
+</script>
+</body></html>

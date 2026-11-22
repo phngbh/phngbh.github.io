@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figure 2: How a signal flows</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+html,body{margin:0;background:transparent}
+body{padding:4px 10px 12px 4px}
+.n3{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#2F2A44;background:#FFF4DE;border:3px solid #2F2A44;border-radius:22px 26px 20px 28px;padding:12px;box-shadow:4px 4px 0 #2F2A44;font-size:19px}
+.n3 .bt{display:flex;gap:12px;align-items:center;margin-top:10px}
+.n3 button{font-family:inherit;font-size:20px;color:#2F2A44;background:#FFD166;border:3px solid #2F2A44;border-radius:14px 10px 14px 10px;padding:4px 18px;box-shadow:3px 3px 0 #2F2A44;cursor:pointer;flex:none}
+.n3 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2F2A44}
+.n3 .cap{flex:1;background:#fff;border:3px solid #2F2A44;border-radius:12px 16px 10px 14px;padding:4px 12px;font-size:19px;min-height:30px;line-height:1.2}
+</style></head><body>
+<div class="n3">
+<canvas id="c3" role="img" aria-label="Three cartoon neurons in a chain with spike stars travelling between them" style="width:100%;display:block"></canvas>
+<div class="bt"><button id="pp">Pause</button><div class="cap" id="msg"></div></div>
+</div>
+<script>
+window.__reloadOnResize=true;
+const INK='#2F2A44',FONT="'Patrick Hand','Comic Sans MS',cursive";
+const cv=document.getElementById('c3'),ctx=cv.getContext('2d');
+const dpr=window.devicePixelRatio||1,W=cv.parentElement.clientWidth-24||640,H=290;
+cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+if(document.fonts&&document.fonts.load)document.fonts.load("20px 'Patrick Hand'");
+const dl=Math.max(34,W*0.065);
+const N=[{n:'Pip',r:32,y:170,col:'#FF9EB5'},{n:'Bo',r:38,y:145,col:'#B7A8FF'},{n:'Cleo',r:32,y:175,col:'#8EE3C6'}].map(o=>({...o,ch:0,fire:-9e9}));
+N[0].x=Math.max(dl+0.9*32+8,W*0.1);N[1].x=W*0.5;N[2].x=W*0.88;
+const D=N.map(n=>({x:n.x-0.9*n.r-dl,y:n.y}));
+const AX=[0,1,2].map(i=>{const n=N[i],P0={x:n.x+n.r*0.95,y:n.y+4};
+  if(i<2){const P2={x:D[i+1].x-38,y:D[i+1].y};return{P0,P2,C:{x:(P0.x+P2.x)/2,y:Math.min(P0.y,P2.y)-70}};}
+  const P2={x:W-14,y:n.y+60};return{P0,P2,C:{x:W-50,y:n.y+8}};});
+function bez(i,t){const a=AX[i],u=1-t;return{x:u*u*a.P0.x+2*u*t*a.C.x+t*t*a.P2.x,y:u*u*a.P0.y+2*u*t*a.C.y+t*t*a.P2.y};}
+const S0=[0.55,0.7];let s=S0.slice(),sd=S0.slice(),grow=[-9e9,-9e9],spikes=[],playing=true,clock=0,last=null,nextPoke=1200,pokes=0,quick=0,resetAt=-1,pokeT=-9e9;
+function setMsg(t){document.getElementById('msg').textContent=t;}
+function fire(i){N[i].fire=clock;N[i].ch=0;if(i<2)spikes.push({i,t0:clock,d:1100});}
+function reset(){s=S0.slice();N.forEach(n=>{n.ch=0;n.fire=-9e9});spikes=[];pokes=0;quick=0;resetAt=-1;nextPoke=clock+1500;setMsg('Fresh start: weak connections again.');}
+const pp=document.getElementById('pp');
+pp.onclick=()=>{playing=!playing;pp.textContent=playing?'Pause':'Play';};
+setMsg('Pip is about to get poked...');
+function spikePos(i,u){
+  if(u<0.72)return bez(i,u/0.72);
+  const T=bez(i,1),Dn=D[i+1],E={x:N[i+1].x-N[i+1].r*0.9,y:N[i+1].y+2};
+  if(u<0.84){const v=(u-0.72)/0.12;return{x:T.x+(Dn.x-T.x)*v,y:T.y+(Dn.y-T.y)*v};}
+  const v=(u-0.84)/0.16;return{x:Dn.x+(E.x-Dn.x)*v,y:Dn.y+(E.y-Dn.y)*v};}
+function star(x,y,r,rot){ctx.beginPath();for(let i=0;i<10;i++){const t=rot+i*Math.PI/5-Math.PI/2,q=i%2?r*0.45:r;i?ctx.lineTo(x+Math.cos(t)*q,y+Math.sin(t)*q):ctx.moveTo(x+Math.cos(t)*q,y+Math.sin(t)*q);}ctx.closePath();}
+function blobPath(x,y,r,seed,now,amp){ctx.beginPath();const n=28;for(let i=0;i<=n;i++){const t=i/n*6.2832;const q=r*(1+0.05*Math.sin(t*3+seed+now*0.002)+0.03*Math.sin(t*5+seed*2)+amp*Math.sin(t*2+now*0.03));const px=x+Math.cos(t)*q,py=y+Math.sin(t)*q;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+function tube(pts,w,col){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=INK;ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();}
+const ANG=[Math.PI+0.75,Math.PI,Math.PI-0.75];
+function dendGeom(n,k,now,seed){const a=ANG[k],sw=k===1?0:Math.sin(now*0.0015+k*2+seed)*3;
+  const b0={x:n.x+Math.cos(a)*n.r*0.9,y:n.y+Math.sin(a)*n.r*0.9};
+  const len=dl*(k===1?1:0.85),dx=Math.cos(a),dy=Math.sin(a);
+  const mid={x:b0.x+dx*len*0.5+sw*0.5,y:b0.y+dy*len*0.5+sw*0.5},tip={x:b0.x+dx*len+sw,y:b0.y+dy*len+sw};
+  const twig=[0.55,-0.55].map(da=>({x:mid.x+Math.cos(a+da)*len*0.5,y:mid.y+Math.sin(a+da)*len*0.5}));
+  return{b0,mid,tip,twig};}
+function drawDend(n,seed,now){for(let k=0;k<3;k++){const g=dendGeom(n,k,now,seed);
+  tube([g.b0,g.mid,g.tip],7,n.col);g.twig.forEach(t=>tube([g.mid,t],4,n.col));
+  ctx.fillStyle=n.col;ctx.strokeStyle=INK;ctx.lineWidth=2.5;[g.tip,...g.twig].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3.6,0,6.283);ctx.fill();ctx.stroke();});}}
+const SEG=[[0.10,0.30],[0.34,0.50],[0.54,0.70],[0.74,0.90]];
+function drawAxon(i,spikeT,now){const s_=i<2?s[i]:0.8;
+  const full=[];for(let t=0;t<=1.001;t+=0.05)full.push(bez(i,t));tube(full,2+s_*3,'#fff');
+  SEG.forEach(([t0,t1])=>{const pts=[];for(let t=t0;t<=t1+0.001;t+=(t1-t0)/6)pts.push(bez(i,t));
+    const lit=spikeT!==null&&spikeT>=t0-0.04&&spikeT<=t1+0.04;tube(pts,13,lit?'#FFD166':'#FFE9B8');
+    ctx.strokeStyle='rgba(47,42,68,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pts[1].x,pts[1].y);ctx.lineTo(pts[5].x,pts[5].y);ctx.stroke();});
+  const T=bez(i,1),foot=[[-0.5,-1],[0,0],[0.5,1]];
+  if(i<2)drawSynapse(i,now);
+  foot.forEach((f,k)=>{const p={x:T.x+7,y:T.y+f[1]*9};tube([T,p],3,'#fff');const rb=3+(i<2?sd[i]*5:3.5);ctx.fillStyle='#FFD166';ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,rb,0,6.283);ctx.fill();ctx.stroke();});}
+function drawSynapse(i,now){const T=bez(i,1),Dn=D[i+1],A={x:T.x+7,y:T.y},w=2+(sd[i]-0.5)*20,g=clock-grow[i];
+  const m={x:(A.x+Dn.x)/2,y:(A.y+Dn.y)/2};
+  if(g>=0&&g<1200){const o=1-g/1200;ctx.fillStyle='rgba(255,159,67,'+(0.45*o)+')';ctx.beginPath();ctx.arc(m.x,m.y,w+8+g*0.02,0,6.283);ctx.fill();}
+  tube([A,Dn],w,'#FF9F43');
+  const bw=54,bx=m.x-bw/2,by=Math.max(A.y,Dn.y)+w/2+16;
+  ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,bw,10,5):ctx.rect(bx,by,bw,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#FF9F43';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx+2,by+2,Math.max(1,(bw-4)*Math.min(1,sd[i]/1.3)),6,3):ctx.rect(bx+2,by+2,(bw-4)*Math.min(1,sd[i]/1.3),6);ctx.fill();
+  ctx.font='13px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText('connection',m.x,by+24);
+  if(g>=0&&g<1400){const o=1-g/1400;ctx.save();ctx.globalAlpha=o;ctx.font='19px '+FONT;ctx.fillStyle='#E07A1F';ctx.fillText('stronger!',m.x,m.y-w/2-14-g*0.015);ctx.restore();}}
+function face(n,now,mood){const x=n.x,y=n.y-n.r*0.2;ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.lineWidth=2.8;ctx.lineCap='round';
+  const ex=n.r*0.32,ey=-n.r*0.05;
+  if(mood==='sleep'){[-ex,ex].forEach(dx=>{ctx.beginPath();ctx.arc(x+dx,y+ey,4.5,0.1*Math.PI,0.9*Math.PI);ctx.stroke();});ctx.beginPath();ctx.moveTo(x-4,y+n.r*0.22);ctx.lineTo(x+4,y+n.r*0.22);ctx.stroke();
+    ctx.font='20px '+FONT;ctx.textAlign='left';ctx.fillText('z',x+n.r*0.7,y-n.r*0.6+Math.sin(now*0.003)*3);}
+  else{[-ex,ex].forEach(dx=>{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x+dx,y+ey,mood==='fire'?6:4.6,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+dx+1.6,y+ey-1.8,1.6,0,6.283);ctx.fill();});
+    if(mood==='fire'){ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(x,y+n.r*0.25,6.5,7,0,0,6.283);ctx.fill();ctx.fillStyle='#FF6B6B';ctx.beginPath();ctx.ellipse(x,y+n.r*0.3,4,3,0,0,6.283);ctx.fill();}
+    else if(mood==='strain'){ctx.beginPath();ctx.moveTo(x-7,y+n.r*0.25);ctx.quadraticCurveTo(x-3.5,y+n.r*0.17,x,y+n.r*0.25);ctx.quadraticCurveTo(x+3.5,y+n.r*0.33,x+7,y+n.r*0.25);ctx.stroke();ctx.fillStyle='#8EC9FF';ctx.beginPath();ctx.moveTo(x+n.r*0.62,y-n.r*0.5);ctx.quadraticCurveTo(x+n.r*0.76,y-n.r*0.25,x+n.r*0.62,y-n.r*0.2);ctx.quadraticCurveTo(x+n.r*0.48,y-n.r*0.25,x+n.r*0.62,y-n.r*0.5);ctx.fill();ctx.lineWidth=1.6;ctx.stroke();}
+    else{ctx.beginPath();ctx.arc(x,y+n.r*0.1,5,0.15*Math.PI,0.85*Math.PI);ctx.stroke();}}
+}
+function step(dt){
+  clock+=dt;
+  if(resetAt>0&&clock>=resetAt){reset();return;}
+  if(resetAt<0&&clock>=nextPoke&&spikes.length===0){pokes++;pokeT=clock;
+    fire(0);
+    if(pokes===1)setMsg('Poke! Pip fires and the spike races down its axon.');
+    else if(s[0]>=1&&s[1]>=1)setMsg('Poke! Now one spike gets all the way through.');
+    else setMsg('Poke number '+pokes+'!');
+    nextPoke=clock+3000;}
+  const cur=spikes;spikes=[];
+  cur.forEach(sp=>{const u=(clock-sp.t0)/sp.d;if(u<1){spikes.push(sp);return;}
+    const b=N[sp.i+1];b.ch+=s[sp.i];
+    if(b.ch>=1){setMsg(b.n+(sp.i===0?' is full and fires! The connection grows stronger.':' fires too! That connection grows stronger.'));s[sp.i]=Math.min(1.3,s[sp.i]+0.3);grow[sp.i]=clock;fire(sp.i+1);
+      if(sp.i===1&&s[0]>=1&&s[1]>=1){quick++;if(quick>=2){setMsg('Used connections get strong. Starting over soon...');resetAt=clock+3000;}}}
+    else setMsg(b.n+' felt it, but only '+Math.round(b.ch*100)+'% full. Needs more spikes.');
+  });
+}
+function frame(t){
+  if(last===null)last=t;const dt=Math.min(50,t-last);last=t;
+  if(playing){step(dt);for(let k=0;k<2;k++)sd[k]+=(s[k]-sd[k])*Math.min(1,dt*0.003);}
+  const now=clock;
+  ctx.clearRect(0,0,W,H);
+  const lit=[null,null,null];spikes.forEach(sp=>{const u=(clock-sp.t0)/sp.d;if(u<0.72)lit[sp.i]=u/0.72;});
+  for(let i=0;i<3;i++)drawAxon(i,lit[i],now);
+  N.forEach((n,i)=>{
+    const f=(now-n.fire)/500,firing=f>=0&&f<1;
+    const amp=firing?0.04*(1-f):0,bounce=firing?-8*Math.sin(f*Math.PI):0;
+    const p={...n,y:n.y+bounce};
+    ctx.fillStyle='rgba(47,42,68,.14)';ctx.beginPath();ctx.ellipse(n.x,n.y+n.r+12,n.r*0.8,6,0,0,6.283);ctx.fill();
+    if(firing){ctx.fillStyle='rgba(255,209,102,'+(0.5*(1-f))+')';ctx.beginPath();ctx.arc(n.x,p.y,n.r+12+f*18,0,6.283);ctx.fill();}
+    drawDend(p,i,now);
+    blobPath(p.x,p.y,n.r,i*2,now,amp);ctx.fillStyle=n.col;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(p.x-n.r*0.4,p.y-n.r*0.55,n.r*0.2,n.r*0.1,-0.5,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(47,42,68,.28)';ctx.strokeStyle=INK;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(p.x+n.r*0.2,p.y+n.r*0.42,n.r*0.27,0,6.283);ctx.fill();ctx.stroke();
+    ctx.fillStyle=INK;ctx.beginPath();ctx.arc(p.x+n.r*0.26,p.y+n.r*0.44,n.r*0.09,0,6.283);ctx.fill();
+    const mood=firing?'fire':n.ch>0.4?'strain':(i===0||n.ch>0.02)?'awake':'sleep';
+    face(p,now,i===0&&!firing?'awake':mood);
+    ctx.font='20px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText(n.n,n.x,n.y+n.r+34);
+    if(i>0){const bx=n.x-30,by=n.y-n.r-26;ctx.fillStyle='#fff';ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,60,11,5):ctx.rect(bx,by,60,11);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#8EC9FF';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx+2,by+2,Math.max(1,56*Math.min(1,n.ch)),7,3):ctx.rect(bx+2,by+2,56*Math.min(1,n.ch),7);ctx.fill();
+      ctx.font='13px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText('charge',n.x,by-4);}
+  });
+  const pf=now-pokeT;if(pf>=0&&pf<600){const o=1-pf/600,g=dendGeom(N[0],0,now,0);ctx.save();ctx.globalAlpha=o;ctx.translate(g.tip.x-16,g.tip.y-30-pf*0.02);ctx.rotate(-0.1);ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect?ctx.roundRect(-32,-15,64,30,12):ctx.rect(-32,-15,64,30);ctx.fill();ctx.stroke();ctx.fillStyle=INK;ctx.font='21px '+FONT;ctx.textAlign='center';ctx.fillText('Poke!',0,7);ctx.restore();}
+  spikes.forEach(sp=>{const u=(clock-sp.t0)/sp.d,p=spikePos(sp.i,Math.min(1,u));star(p.x,p.y,10,now*0.008);ctx.fillStyle='#FFD166';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.stroke();});
+  ctx.font='17px '+FONT;ctx.fillStyle='rgba(47,42,68,.8)';ctx.textAlign='left';ctx.fillText('signal flows left to right ➜',12,H-10);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script>(function(){var w0=innerWidth,tt;function r(){parent.postMessage({figH:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*');}addEventListener('load',r);if(window.ResizeObserver)new ResizeObserver(r).observe(document.body);addEventListener('resize',function(){clearTimeout(tt);tt=setTimeout(function(){if(window.__reloadOnResize&&Math.abs(innerWidth-w0)>20)location.reload();else r();},300);});setTimeout(r,300);})();</script>
+</body></html>

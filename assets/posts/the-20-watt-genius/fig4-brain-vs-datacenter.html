@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figure 4: Brain versus data center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+html,body{margin:0;background:transparent}
+body{padding:4px 10px 12px 4px}
+.bv{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#2F2A44;background:#FFF4DE;border:3px solid #2F2A44;border-radius:22px 26px 20px 28px;padding:16px;box-shadow:4px 4px 0 #2F2A44;font-size:18px}
+.bv h3{font-weight:400;font-size:24px;margin:14px 0 2px}
+.bv h3:first-of-type{margin-top:0}
+.bv .sub{font-size:16px;opacity:.8;margin:0 0 8px}
+.bv .r{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;margin:6px 0}
+.bv .r svg{width:64px;height:64px;overflow:visible}
+.bv .bar{height:30px;border:3px solid #2F2A44;border-radius:10px 14px 9px 13px;position:relative;min-width:12px;transform-origin:left;animation:grow 1s ease-out both}
+.bv .lab{font-size:18px;margin-top:3px;line-height:1.15}
+.bv .lab b{font-weight:400;font-size:21px}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bv .m{animation:bob 2.4s ease-in-out infinite}
+.bv .m2{animation-delay:.5s}.bv .m3{animation-delay:1s}.bv .m4{animation-delay:1.5s}
+@media (prefers-reduced-motion:reduce){.bv .m,.bv .bar{animation:none}}
+.bv .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bv .card{background:#fff;border:3px solid #2F2A44;border-radius:14px 18px 12px 16px;padding:10px 12px}
+.bv .sco{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.bv .sco div.k{font-size:19px}
+.bv .win{border:3px solid #2F2A44;border-radius:12px 8px 12px 8px;padding:0 10px;font-size:18px;box-shadow:2px 2px 0 #2F2A44;transform:rotate(-2deg);display:inline-block}
+.bv .note{font-size:15px;opacity:.75;margin-top:10px}
+@media(max-width:520px){.bv .pair{grid-template-columns:1fr}}
+</style></head><body>
+<div class="bv">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="brain" viewBox="0 0 64 64"><path d="M14 36c-7-3-8-14 0-17 1-9 12-12 18-6 6-6 17-3 18 6 8 3 7 14 0 17 1 8-8 13-14 9-3 2-7 2-10 0-6 4-15-1-12-9z" fill="#FF9EB5" stroke="#2F2A44" stroke-width="3" stroke-linejoin="round"/><path d="M32 16v30M22 26c4 0 6 3 6 6M42 26c-4 0-6 3-6 6" fill="none" stroke="#2F2A44" stroke-width="2" stroke-linecap="round" opacity=".45"/><circle cx="24" cy="36" r="2.6" fill="#2F2A44"/><circle cx="40" cy="36" r="2.6" fill="#2F2A44"/><path d="M28 42q4 4 8 0" fill="none" stroke="#2F2A44" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="19" cy="41" rx="3.2" ry="2" fill="#FF6B6B" opacity=".5"/><ellipse cx="45" cy="41" rx="3.2" ry="2" fill="#FF6B6B" opacity=".5"/></symbol>
+<symbol id="chip" viewBox="0 0 64 64"><g stroke="#2F2A44" stroke-width="3" stroke-linecap="round"><path d="M20 8v8M32 8v8M44 8v8M20 48v8M32 48v8M44 48v8M8 20h8M8 32h8M8 44h8M48 20h8M48 32h8M48 44h8"/></g><rect x="14" y="14" width="36" height="36" rx="8" fill="#8EC9FF" stroke="#2F2A44" stroke-width="3"/><circle cx="25" cy="29" r="3" fill="#2F2A44"/><circle cx="39" cy="29" r="3" fill="#2F2A44"/><path d="M27 38h10" stroke="#2F2A44" stroke-width="2.5" stroke-linecap="round"/><path d="M50 14q3 4 0 7q-3-3 0-7z" fill="#fff" stroke="#2F2A44" stroke-width="1.6"/></symbol>
+<symbol id="rack" viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="6" fill="#B7A8FF" stroke="#2F2A44" stroke-width="3"/><g stroke="#2F2A44" stroke-width="2.5" fill="#E7E1FF"><rect x="19" y="12" width="26" height="10" rx="3"/><rect x="19" y="26" width="26" height="10" rx="3"/><rect x="19" y="40" width="26" height="10" rx="3"/></g><circle cx="24" cy="17" r="2.4" fill="#2F2A44"/><circle cx="34" cy="17" r="2.4" fill="#2F2A44"/><circle cx="40" cy="31" r="2" fill="#FF6B6B"/><circle cx="40" cy="45" r="2" fill="#8EE3C6"/><path d="M26 19.5q3 2 6 0" fill="none" stroke="#2F2A44" stroke-width="2" stroke-linecap="round"/><path d="M52 12q4 5 0 9q-4-4 0-9z" fill="#8EC9FF" stroke="#2F2A44" stroke-width="1.8"/></symbol>
+<symbol id="hall" viewBox="0 0 64 64"><g stroke="#2F2A44" stroke-width="2.8"><rect x="4" y="16" width="16" height="40" rx="4" fill="#B7A8FF"/><rect x="24" y="8" width="16" height="48" rx="4" fill="#FF8A65"/><rect x="44" y="16" width="16" height="40" rx="4" fill="#8EE3C6"/></g><g fill="#2F2A44"><circle cx="9" cy="28" r="2"/><circle cx="15" cy="28" r="2"/><circle cx="29" cy="22" r="2"/><circle cx="35" cy="22" r="2"/><circle cx="49" cy="28" r="2"/><circle cx="55" cy="28" r="2"/></g><g stroke="#2F2A44" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M9 36q3 3 6 0"/><path d="M29 31q3 3 6 0"/><path d="M49 36q3 3 6 0"/></g></symbol>
+</defs></svg>
+
+<h3>Power it needs</h3><p class="sub">Log scale: every step is a big jump</p>
+<div class="r"><svg class="m"><use href="#brain"/></svg><div><div class="bar" style="width:18%;background:#FF9EB5"></div><div class="lab"><b>20 W</b> a human brain (dim light bulb)</div></div></div>
+<div class="r"><svg class="m m2"><use href="#chip"/></svg><div><div class="bar" style="width:39%;background:#8EC9FF"></div><div class="lab"><b>about 700 W</b> one AI chip, about 35 brains</div></div></div>
+<div class="r"><svg class="m m3"><use href="#rack"/></svg><div><div class="bar" style="width:70%;background:#B7A8FF"></div><div class="lab"><b>about 120 kW</b> one rack, about 6,000 brains</div></div></div>
+<div class="r"><svg class="m m4"><use href="#hall"/></svg><div><div class="bar" style="width:97%;background:#FF8A65"></div><div class="lab"><b>about 12 MW</b> a big hall, about 600,000 brains</div></div></div>
+
+<h3>What it takes to learn</h3>
+<div class="pair" style="margin-top:6px">
+<div class="card"><div style="display:flex;gap:8px;align-items:center"><svg class="m" width="44" height="44"><use href="#brain"/></svg><b style="font-weight:400;font-size:20px">Energy</b></div>
+<div class="bar" style="width:3%;background:#FF9EB5;margin:8px 0 4px"></div><div class="lab"><b>about 3.5 MWh</b><br>20 years of brain</div>
+<div class="bar" style="width:100%;background:#FF8A65;margin:10px 0 4px"></div><div class="lab"><b>about 30-60 GWh</b><br>GPT-4-class training (outside estimate), roughly 10,000x</div></div>
+<div class="card"><div style="display:flex;gap:8px;align-items:center"><svg class="m m2" width="44" height="44"><use href="#rack"/></svg><b style="font-weight:400;font-size:20px">Words read</b></div>
+<div class="bar" style="width:3%;background:#FF9EB5;margin:8px 0 4px"></div><div class="lab"><b>about 100 million</b><br>a child hears by 13 or so</div>
+<div class="bar" style="width:100%;background:#FF8A65;margin:10px 0 4px"></div><div class="lab"><b>about 10 trillion</b><br>a large language model, about 100,000x</div></div>
+</div>
+
+<h3>Who wins what?</h3>
+<div class="card sco" style="margin-top:6px">
+<div class="k">Power use</div><span class="win" style="background:#FF9EB5">Brain</span>
+<div class="k">Data needed to learn</div><span class="win" style="background:#FF9EB5">Brain</span>
+<div class="k">Weight (1.4 kg vs 1.36 tonnes a rack)</div><span class="win" style="background:#FF9EB5">Brain</span>
+<div class="k">Speed per switch</div><span class="win" style="background:#8EC9FF">Machine</span>
+<div class="k">Exact copies, instantly</div><span class="win" style="background:#8EC9FF">Machine</span>
+</div>
+<div class="note">Brain figures are rough arithmetic and the GPT-4 energy is an outside estimate, so treat all numbers as order-of-magnitude.</div>
+</div>
+<script>(function(){var w0=innerWidth,tt;function r(){parent.postMessage({figH:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*');}addEventListener('load',r);if(window.ResizeObserver)new ResizeObserver(r).observe(document.body);addEventListener('resize',function(){clearTimeout(tt);tt=setTimeout(function(){if(window.__reloadOnResize&&Math.abs(innerWidth-w0)>20)location.reload();else r();},300);});setTimeout(r,300);})();</script>
+</body></html>

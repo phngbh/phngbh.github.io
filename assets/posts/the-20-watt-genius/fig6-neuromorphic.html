@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figure 6: Conventional versus neuromorphic chip</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+html,body{margin:0;background:transparent}
+body{padding:4px 10px 12px 4px}
+.cw{font-family:'Patrick Hand','Comic Sans MS',cursive;color:#2F2A44;background:#FFF4DE;border:3px solid #2F2A44;border-radius:22px 26px 20px 28px;padding:14px;box-shadow:4px 4px 0 #2F2A44}
+.cw .row{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-size:19px}
+.cw .row label.l{min-width:110px}
+.cw .row output{min-width:46px;text-align:right;font-size:21px}
+.cw input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:28px;flex:1;margin:0}
+.cw input[type=range]::-webkit-slider-runnable-track{height:10px;background:#fff;border:3px solid #2F2A44;border-radius:8px}
+.cw input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:#FFD166;border:3px solid #2F2A44}
+.cw input[type=range]::-moz-range-track{height:10px;background:#fff;border:3px solid #2F2A44;border-radius:8px}
+.cw input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#FFD166;border:3px solid #2F2A44}
+.cw .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:19px}
+.cw .opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.cw .opts input{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin:0;background:#fff;border:3px solid #2F2A44;border-radius:7px 9px 6px 8px;position:relative;cursor:pointer}
+.cw .opts input:checked{background:#8EE3C6}
+.cw .opts input:checked::after{content:"";position:absolute;left:6px;top:1px;width:6px;height:12px;border:solid #2F2A44;border-width:0 3px 3px 0;transform:rotate(40deg)}
+.cw .mt{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.cw .mh{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:4px}
+.cw .mh b{font-size:30px;font-weight:400;line-height:1}
+.cw .bat{display:flex;height:28px;background:#fff;border:3px solid #2F2A44;border-radius:12px 8px 14px 8px;overflow:hidden}
+.cw .bat i{display:block;height:100%;transition:width .25s}
+.cw .stk{display:inline-block;background:#FFD166;border:3px solid #2F2A44;border-radius:12px 8px 12px 8px;padding:0 8px;font-size:17px;transform:rotate(-3deg);box-shadow:2px 2px 0 #2F2A44}
+.cw .lg{display:flex;gap:16px;font-size:16px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.cw .lg span{display:flex;align-items:center;gap:6px}
+.cw .lg em{display:inline-block;width:16px;height:16px;border:3px solid #2F2A44;border-radius:5px}
+</style></head><body>
+<div class="cw">
+<div class="row"><label class="l" for="act">Input activity</label><input type="range" id="act" min="1" max="100" value="10"><output id="acto">10%</output></div>
+<div class="opts"><span>Right chip:</span><label><input type="checkbox" id="ev" checked>Wakes only on spikes</label><label><input type="checkbox" id="lm" checked>Pantry next to worker</label></div>
+<div style="position:relative;width:100%;height:290px"><canvas id="cv" role="img" aria-label="Animated cartoon of two chips, one busy with delivery trucks and one with sleepy workers that wake on spikes"></canvas></div>
+<div class="mt">
+<div><div class="mh"><span>Energy used</span><b id="eL">100</b></div><div class="bat"><i id="cL" style="background:#8EC9FF"></i><i id="mL" style="background:#FF8A65"></i></div></div>
+<div><div class="mh"><span>Energy used <span class="stk" id="rt"></span></span><b id="eR">4</b></div><div class="bat"><i id="cR" style="background:#8EC9FF"></i><i id="mR" style="background:#FF8A65"></i></div></div>
+</div>
+<div class="lg"><span><em style="background:#8EC9FF"></em>Thinking</span><span><em style="background:#FF8A65"></em>Hauling data around</span><span style="margin-left:auto">Just a cartoon, not measured data</span></div>
+</div>
+<script>
+window.__reloadOnResize=true;
+const INK='#2F2A44',FONT="'Patrick Hand','Comic Sans MS',cursive";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const dpr=window.devicePixelRatio||1,W=cv.parentElement.clientWidth||660,H=290;
+cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+if(document.fonts&&document.fonts.load)document.fonts.load("19px 'Patrick Hand'");
+const gap=16,pw=(W-gap)/2,x1=pw+gap;
+let a=.1,ev=true,lm=true;
+const act=document.getElementById('act'),evc=document.getElementById('ev'),lmc=document.getElementById('lm');
+function energy(){return[25*(ev?0.04+0.96*a:1),75*(ev?a:1)*(lm?0.1:1)];}
+function upd(){
+  a=act.value/100;ev=evc.checked;lm=lmc.checked;
+  document.getElementById('acto').textContent=act.value+'%';
+  document.getElementById('cL').style.width='25%';document.getElementById('mL').style.width='75%';
+  const e=energy(),tot=e[0]+e[1];
+  document.getElementById('cR').style.width=e[0]+'%';document.getElementById('mR').style.width=e[1]+'%';
+  document.getElementById('eR').textContent=tot<10?tot.toFixed(1):Math.round(tot);
+  const r=100/tot;document.getElementById('rt').textContent=r>1.05?'about '+Math.round(r)+'x less!':'same as left';
+}
+act.oninput=upd;evc.onchange=upd;lmc.onchange=upd;upd();
+const ROW=[66,106,146,186];
+const lx=c=>150+c*40,rx=c=>x1+30+c*((pw-96)/3);
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function blob(x,y,r,s){ctx.beginPath();const n=18;for(let i=0;i<=n;i++){const t=i/n*6.2832;const q=r*(1+0.06*Math.sin(t*3+s)+0.03*Math.sin(t*5+s*2));const px=x+Math.cos(t)*q,py=y+Math.sin(t)*q;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+function star(x,y,r,rot){ctx.beginPath();for(let i=0;i<10;i++){const t=rot+i*Math.PI/5-Math.PI/2;const q=i%2?r*0.45:r;const px=x+Math.cos(t)*q,py=y+Math.sin(t)*q;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+function unit(x,y,col,awake,by,seed,now,sweat){
+  const yy=y+by;
+  ctx.fillStyle='rgba(47,42,68,.16)';ctx.beginPath();ctx.ellipse(x,y+14,10,3,0,0,6.283);ctx.fill();
+  blob(x,yy,13,seed);ctx.fillStyle=awake?col:'#E4E0D2';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.strokeStyle=INK;ctx.fillStyle=INK;ctx.lineWidth=2;ctx.lineCap='round';
+  if(awake){[-4.8,4.8].forEach(dx=>{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x+dx,yy-2,2.2,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+dx+0.7,yy-2.7,0.8,0,6.283);ctx.fill();});
+    if(sweat){ctx.beginPath();ctx.ellipse(x,yy+4,2.4,2.8,0,0,6.283);ctx.fillStyle=INK;ctx.fill();}
+    else{ctx.beginPath();ctx.arc(x,yy+2,3.2,0.15*Math.PI,0.85*Math.PI);ctx.stroke();}
+  }else{[-4.8,4.8].forEach(dx=>{ctx.beginPath();ctx.arc(x+dx,yy-3,2.4,0.15*Math.PI,0.85*Math.PI);ctx.stroke();});
+    ctx.beginPath();ctx.moveTo(x-2,yy+4);ctx.lineTo(x+2,yy+4);ctx.stroke();
+    ctx.font='16px '+FONT;ctx.fillStyle='rgba(47,42,68,.75)';ctx.textAlign='left';ctx.fillText('z',x+10,yy-11+Math.sin(now*0.003+seed)*2);}
+  if(sweat){ctx.fillStyle='#8EC9FF';ctx.strokeStyle=INK;ctx.lineWidth=1.6;const dy=Math.sin(now*0.01+seed)*1.5;ctx.beginPath();ctx.moveTo(x+12,yy-14+dy);ctx.quadraticCurveTo(x+16,yy-8+dy,x+12,yy-6+dy);ctx.quadraticCurveTo(x+8,yy-8+dy,x+12,yy-14+dy);ctx.fill();ctx.stroke();}
+}
+function truck(x,y,dir,loaded){
+  ctx.save();ctx.translate(x,y);if(dir<0)ctx.scale(-1,1);ctx.lineWidth=2;ctx.strokeStyle=INK;
+  if(loaded){ctx.fillStyle='#FF6B6B';rr(-10,-15,9,8,2);ctx.fill();ctx.stroke();}
+  ctx.fillStyle='#FFD166';rr(-12,-7,17,12,2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#8EC9FF';rr(5,-4,8,9,2);ctx.fill();ctx.stroke();
+  ctx.fillStyle=INK;[-6,8].forEach(wx=>{ctx.beginPath();ctx.arc(wx,6,2.8,0,6.283);ctx.fill();});
+  ctx.restore();
+}
+let lit=new Array(16).fill(true),dots=[],lastTick=0;
+function newTick(now){
+  lit=Array.from({length:16},()=>ev?Math.random()<a:true);
+  lit.forEach((on,i)=>{if(!on)return;const r=Math.floor(i/4),c=i%4;let tr=r,tc=c;if(c<3)tc=c+1;else if(r<3)tr=r+1;else tc=c-1;
+    dots.push({k:'s',x0:rx(c),y0:ROW[r],x1:rx(tc),y1:ROW[tr],t0:now,d:360});
+    if(!lm)dots.push({k:'d',x0:rx(c),y0:208,x1:rx(c),y1:ROW[r]+16,t0:now,d:480});
+  });
+}
+function panel(x,w){rr(x,34,w,248,16);ctx.fillStyle='rgba(255,255,255,.6)';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.stroke();}
+function frame(now){
+  if(now-lastTick>340){lastTick=now;newTick(now);}
+  const prog=Math.min(1,(now-lastTick)/300);
+  ctx.clearRect(0,0,W,H);
+  ctx.font='21px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';
+  ctx.fillText('Conventional chip',pw/2,25);ctx.fillText('Neuromorphic chip',x1+pw/2,25);
+  panel(0,pw);panel(x1,pw);
+  rr(10,86,56,110,6);ctx.fillStyle='#B7A8FF';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(5,88);ctx.lineTo(38,58);ctx.lineTo(71,88);ctx.closePath();ctx.fillStyle='#FF8A65';ctx.fill();ctx.stroke();
+  rr(28,158,20,38,3);ctx.fillStyle='#8E7BEA';ctx.fill();ctx.stroke();
+  ctx.fillStyle=INK;[27,49].forEach(ex=>{ctx.beginPath();ctx.arc(ex,112,2.6,0,6.283);ctx.fill();});
+  ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(38,120,5,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+  ctx.font='18px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText('Memory',38,216);
+  [84,126,168].forEach((ly,li)=>{
+    ctx.strokeStyle='rgba(47,42,68,.35)';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(72,ly);ctx.lineTo(136,ly);ctx.stroke();ctx.setLineDash([]);
+    for(let k=0;k<2;k++){const u=((now*0.00042+k/2+li*0.2)%1);const dir=li===1?-1:1;const q=dir>0?u:1-u;truck(76+(132-76)*q,ly-8+Math.sin(now*0.02+k)*0.8,dir,dir>0);}
+  });
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)unit(lx(c),ROW[r],'#8EC9FF',true,-1.5*Math.sin(now*0.012+r*2+c),r*4+c,now,true);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const i=r*4+c,on=lit[i],by=on?-5*Math.sin(prog*Math.PI):0,x=rx(c),y=ROW[r];
+    rr(x+17,y-2,14,14,3);ctx.fillStyle='#B7A8FF';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=INK;ctx.stroke();
+    ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x+24,y+5,1.6,0,6.283);ctx.fill();
+    unit(x,y,'#8EE3C6',on,by,r*4+c+3,now,false);
+  }
+  if(!lm){rr(x1+14,208,pw-28,26,8);ctx.fillStyle='#B7A8FF';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();ctx.font='18px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText('Far-away memory',x1+pw/2,227);}
+  dots=dots.filter(d=>now-d.t0<d.d);
+  dots.forEach(d=>{const u=(now-d.t0)/d.d,x=d.x0+(d.x1-d.x0)*u,y=d.y0+(d.y1-d.y0)*u;
+    if(d.k==='s'){star(x,y,6,now*0.006);ctx.fillStyle='#FFD166';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.stroke();}
+    else truck(x,y,1,true);});
+  ctx.font='18px '+FONT;ctx.fillStyle=INK;ctx.textAlign='center';
+  ctx.fillText('Everybody works every tick',pw/2,254);ctx.fillText('Trucks haul data back and forth',pw/2,273);
+  ctx.fillText(ev?'Only tapped workers wake up':'Everybody works every tick',x1+pw/2,254);
+  ctx.fillText(lm?'Each worker keeps a pantry':'Trucks haul data back and forth',x1+pw/2,273);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+<script>(function(){var w0=innerWidth,tt;function r(){parent.postMessage({figH:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*');}addEventListener('load',r);if(window.ResizeObserver)new ResizeObserver(r).observe(document.body);addEventListener('resize',function(){clearTimeout(tt);tt=setTimeout(function(){if(window.__reloadOnResize&&Math.abs(innerWidth-w0)>20)location.reload();else r();},300);});setTimeout(r,300);})();</script>
+</body></html>

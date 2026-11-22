@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 3: How EML4-ALK jams the accelerator</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.btns button { font-size: 17px; padding: 2px 11px; }
+.sk svg .ink { stroke: #2F2A44; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sk svg .sm { font-size: 14px; opacity: .8; }
+.sk svg .hd { font-size: 17px; opacity: .6; }
+.sk svg .mid { text-anchor: middle; }
+.ready [data-s], .ready .cell, .ready #paths > * { transition: opacity .6s, transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+@media (prefers-reduced-motion: reduce) { .ready [data-s], .ready .cell { transition: none !important; } }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+</style></head><body>
+<div class="sk">
+  <h3>How one flipped stretch of DNA floors the accelerator</h3>
+  <p class="sub">Step through what the EML4–ALK fusion does to a lung cell, from the DNA to the protein to the tumor, and what an ALK inhibitor does back.</p>
+  <div class="btns" id="btns"></div>
+  <svg id="s" viewBox="0 0 660 478" role="img" aria-label="Three rows show chromosome 2, the proteins made from it, and the growth signals that reach a cluster of cells, changing as the fusion forms and as a drug is added">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#2F2A44"/></marker>
+    </defs>
+    <text class="hd" x="10" y="66">DNA</text>
+    <text class="hd" x="10" y="214">Protein</text>
+    <text class="hd" x="10" y="370">Signal</text>
+
+    <!-- DNA: chromosome 2 short arm -->
+    <text class="sm" x="90" y="34">Chromosome 2, short arm</text>
+    <rect class="ink" x="90" y="44" width="550" height="30" rx="15" fill="#fff"/>
+    <g data-s="0">
+      <rect class="ink" x="140" y="44" width="120" height="30" rx="5" fill="#8EC9FF"/>
+      <text class="mid" x="185" y="65" style="font-size:16px">EML4 →</text>
+      <rect class="ink" x="400" y="44" width="150" height="30" rx="5" fill="#FF8A65"/>
+      <text class="mid" x="506" y="65" style="font-size:16px">← ALK</text>
+      <path d="M220 36 V82 M460 36 V82" stroke="#FF6B6B" stroke-width="3" stroke-dasharray="5 4"/>
+      <text class="sm mid" x="330" y="64">12 million letters apart</text>
+      <text class="sm mid" x="340" y="98">The red lines mark where the DNA will break</text>
+    </g>
+    <g data-s="12">
+      <rect class="ink" x="140" y="44" width="80" height="30" rx="5" fill="#8EC9FF"/>
+      <rect class="ink" x="220" y="44" width="60" height="30" rx="5" fill="#FF8A65"/>
+      <text class="mid" x="180" y="65" style="font-size:16px">EML4</text>
+      <text class="mid" x="250" y="65" style="font-size:16px">ALK</text>
+      <rect class="ink" x="280" y="44" width="120" height="30" fill="#E7E2D6"/>
+      <text class="sm mid" x="340" y="64">← flipped</text>
+      <rect class="ink" x="400" y="44" width="60" height="30" rx="5" fill="#8EC9FF" opacity=".45"/>
+      <rect class="ink" x="460" y="44" width="90" height="30" rx="5" fill="#FF8A65" opacity=".45"/>
+      <path class="ink" d="M140 84 V92 H280 V84" fill="none"/>
+      <text class="mid" x="210" y="110" style="font-size:16px">EML4–ALK, reading →</text>
+      <text class="sm" x="410" y="100">leftover pieces</text>
+    </g>
+
+    <!-- membrane -->
+    <rect x="90" y="148" width="560" height="12" fill="#FFE9A8"/>
+    <path d="M90 148 H650 M90 160 H650" stroke="#2F2A44" stroke-width="2.5"/>
+    <text class="sm" x="96" y="140">outside the cell</text>
+    <text class="sm" x="96" y="178">inside</text>
+
+    <!-- normal proteins -->
+    <g data-s="0">
+      <path d="M110 236 H310 M110 246 H310" stroke="#9A93A8" stroke-width="3"/>
+      <path d="M130 236 V246 M160 236 V246 M190 236 V246 M220 236 V246 M250 236 V246 M280 236 V246" stroke="#9A93A8" stroke-width="2"/>
+      <rect class="ink" x="150" y="210" width="110" height="24" rx="10" fill="#8EC9FF"/>
+      <text class="mid" x="205" y="227" style="font-size:15px">EML4</text>
+      <text class="sm mid" x="210" y="270">busy holding up the cell's skeleton</text>
+      <g opacity=".55">
+        <ellipse class="ink" cx="500" cy="124" rx="18" ry="20" fill="#FFC2AE"/>
+        <path class="ink" d="M500 144 V170" fill="none"/>
+        <circle class="ink" cx="500" cy="190" r="20" fill="#D8DCE6"/>
+        <text class="mid" x="500" y="195" style="font-size:14px">ALK</text>
+      </g>
+      <text class="sm" x="530" y="186">barely made in</text>
+      <text class="sm" x="530" y="203">lung cells, and off</text>
+      <text class="sm" x="530" y="220">until a signal docks</text>
+    </g>
+
+    <!-- fusion proteins, built in script -->
+    <g id="pairs" data-s="12"></g>
+    <text class="sm mid" data-s="12" x="362" y="270">EML4 ends zip the pair together</text>
+
+    <!-- signals -->
+    <path id="sig" class="ink" data-s="12" d="M246 252 V312" fill="none" marker-end="url(#ah)"/>
+    <g id="paths"></g>
+    <text class="sm mid" x="200" y="466" id="pathNote"></text>
+    <g id="cells"></g>
+    <text class="mid" x="520" y="472" style="font-size:16px" id="cellLbl"></text>
+  </svg>
+  <div class="facts">
+    <div class="stat"><small>The accelerator</small><b id="acc"></b></div>
+    <div class="stat"><small>Growth signal</small><b id="sg"></b></div>
+  </div>
+  <div class="msg" id="msg" style="margin-top:10px"></div>
+  <p class="note">A cartoon. Real proteins are folded 3D shapes, the fusion is not drawn to scale, and the pathways shown are the three main ones among several.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const S = document.getElementById('s'), INK = SK.INK;
+const ink = { stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+const A = (o) => Object.assign({}, ink, o);
+const kinOn = [], kinOff = [], drugs = [], sparks = [];
+
+function pair(cx, cy, sc) {
+  const g = SK.el('g', { transform: `translate(${cx} ${cy}) scale(${sc})` }, document.getElementById('pairs'));
+  [-1, 1].forEach(d => {
+    SK.el('rect', A({ x: d < 0 ? -62 : 6, y: -12, width: 56, height: 24, rx: 10, fill: '#8EC9FF' }), g);
+    SK.text(g, d * 34, 5, 'EML4', { 'font-size': 14, 'text-anchor': 'middle' });
+    const kx = d * 86;
+    const sp = SK.el('g', { 'data-s': '1' }, g);
+    [[-30, -18], [0, -32], [30, -18]].forEach(([dx, dy]) => {
+      SK.el('path', { d: `M${kx + dx * .55} ${dy * .55} L${kx + dx * .8} ${dy * .8}`, stroke: '#FF6B6B', 'stroke-width': 3, 'stroke-linecap': 'round' }, sp);
+    });
+    SK.el('circle', A({ cx: kx + d * 22, cy: -22, r: 8, fill: '#FFD166', 'stroke-width': 2.5 }), sp);
+    SK.text(sp, kx + d * 22, -17.5, 'P', { 'font-size': 13, 'text-anchor': 'middle' });
+    sparks.push(sp);
+    const on = SK.el('circle', A({ cx: kx, cy: 0, r: 22, fill: '#FF8A65' }), g);
+    const off = SK.el('circle', A({ cx: kx, cy: 0, r: 22, fill: '#D8DCE6', 'data-s': '2' }), g);
+    SK.text(g, kx, 5, 'ALK', { 'font-size': 14, 'text-anchor': 'middle' });
+    const dr = SK.el('g', { 'data-s': '2' }, g);
+    SK.el('rect', A({ x: kx - 13, y: -27, width: 26, height: 13, rx: 6.5, fill: '#B7A8FF', 'stroke-width': 2.5 }), dr);
+    kinOn.push(on); kinOff.push(off); drugs.push(dr);
+  });
+  SK.el('path', { d: 'M-6 -9 H6 M-6 -3 H6 M-6 3 H6 M-6 9 H6', stroke: INK, 'stroke-width': 2.5 }, g);
+}
+pair(330, 222, 1);
+pair(140, 266, .55);
+pair(566, 254, .55);
+
+// pathway boxes
+const PATHS = [['RAS–MAPK', 'divide'], ['PI3K–AKT', 'survive'], ['JAK–STAT', 'grow']];
+const PG = document.getElementById('paths'), pathEls = [], links = [];
+PATHS.forEach(([n, v], i) => {
+  const y = 318 + i * 44;
+  const g = SK.el('g', {}, PG);
+  SK.el('rect', A({ x: 96, y, width: 220, height: 32, rx: 8, fill: '#FFE9A8' }), g);
+  SK.text(g, 110, y + 22, n, { 'font-size': 16 });
+  SK.text(g, 302, y + 22, '→ ' + v, { 'font-size': 16, 'text-anchor': 'end' });
+  pathEls.push(g);
+  links.push(SK.el('path', A({ d: `M322 ${y + 16} C380 ${y + 16} 400 ${388} 436 ${388}`, fill: 'none', 'marker-end': 'url(#ah)' }), PG));
+});
+
+// cells
+const CG = document.getElementById('cells'), CX = 520, CY = 384, cells = [];
+for (let i = 0; i < 24; i++) {
+  const a = i * 2.39996, r = 13.5 * Math.sqrt(i + .3);
+  const c = SK.el('circle', A({ cx: CX + r * Math.cos(a), cy: CY + r * Math.sin(a), r: 11, class: 'cell', 'stroke-width': 2.5 }), CG);
+  cells.push(c);
+}
+
+const MODES = [
+  { b: 'Normal lung cell', acc: 'idle', sg: 'on demand', n: 3, dying: 0, lbl: 'calm lung tissue', note: 'signals only when the body asks',
+    msg: 'In a healthy lung cell, EML4 and ALK sit about 12 million letters apart on chromosome 2. EML4 does a quiet job helping hold up the cell\'s internal skeleton. ALK is a receptor that lung cells hardly make at all, and even where it is made it stays off until a partner molecule docks on the outside.' },
+  { b: 'EML4–ALK fusion', acc: 'jammed on', sg: 'nonstop', n: 24, dying: 0, lbl: 'a growing tumor', note: 'all three shouting at once',
+    msg: 'An inversion flips the stretch between the two breaks, so the front of EML4 lands right before ALK\'s kinase. EML4\'s switch is always on in lung cells, so the fusion is made in bulk, and it floats free inside the cell with no docking step. Its EML4 ends zip two copies together, the two kinases tag each other with phosphates (the P stickers) and switch each other on, and the growth signals never stop. Accelerator, meet floor.' },
+  { b: 'Add an ALK inhibitor', acc: 'blocked', sg: 'fading', n: 7, dying: 6, lbl: 'a shrinking tumor', note: 'gone quiet',
+    msg: 'ALK inhibitors such as alectinib or lorlatinib (the purple pills) slip into the kinase\'s fuel pocket, where it would grab ATP. The kinase falls silent, the signals fade and the tumor shrinks, often for years. Eventually some cells find a way around the block, through new mutations in ALK or by pressing a different pedal, which is why newer drugs keep being made.' }
+];
+let cur = 0;
+const B = document.getElementById('btns');
+MODES.forEach((m, i) => { const b = document.createElement('button'); b.textContent = m.b; b.onclick = () => { cur = i; draw(); }; B.appendChild(b); });
+
+function draw() {
+  const m = MODES[cur];
+  [...B.children].forEach((b, i) => b.setAttribute('aria-pressed', i === cur));
+  S.querySelectorAll('[data-s]').forEach(e => { e.style.opacity = e.dataset.s.includes(cur) ? '' : 0; });
+  pathEls.forEach(g => g.style.opacity = cur === 1 ? 1 : .35);
+  links.forEach(l => { l.style.opacity = cur === 1 ? 1 : cur === 2 ? .25 : 0; l.setAttribute('stroke-dasharray', cur === 2 ? '6 6' : 'none'); });
+
+  cells.forEach((c, i) => {
+    const alive = i < m.n, dying = !alive && i < m.n + m.dying;
+    c.style.opacity = alive ? 1 : dying ? .5 : 0;
+    c.setAttribute('fill', alive ? (cur === 1 ? '#FF9EB5' : '#FFD6E0') : '#E7E2D6');
+    c.setAttribute('stroke-dasharray', dying ? '4 4' : 'none');
+  });
+  document.getElementById('cellLbl').textContent = m.lbl;
+  document.getElementById('pathNote').textContent = m.note;
+  document.getElementById('acc').textContent = m.acc;
+  document.getElementById('sg').textContent = m.sg;
+  document.getElementById('msg').textContent = m.msg;
+}
+draw(); requestAnimationFrame(() => document.body.classList.add('ready'));
+</script>
+</body></html>

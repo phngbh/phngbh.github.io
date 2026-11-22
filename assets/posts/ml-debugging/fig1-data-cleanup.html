@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 1: Cleaning up a messy dataset</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.meter { flex: 1; min-width: 200px; }
+.bar { height: 26px; background: var(--white); border: 3px solid var(--ink); border-radius: 12px 8px 14px 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--mint); transition: width .6s; }
+.meter .lab { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 3px; }
+.meter .lab b { font-weight: 400; font-size: 22px; }
+</style></head><body>
+<div class="sk">
+  <h3>Messy data in, messy model out</h3>
+  <p class="sub">Eight samples, six features. Fix each problem and watch the data, the PCA plot and the model score change.</p>
+  <svg id="sv" viewBox="0 0 660 300" role="img" aria-label="A data table with missing values, an outlier, a low-quality sample, a duplicated feature and a batch effect, next to a small PCA scatter plot"></svg>
+  <div class="btns" id="btns">
+    <button data-k="imp" aria-pressed="false">Impute missing values</button>
+    <button data-k="drop" aria-pressed="false">Drop low-quality sample</button>
+    <button data-k="red" aria-pressed="false">Remove redundant feature</button>
+    <button data-k="out" aria-pressed="false">Fix outlier</button>
+    <button data-k="batch" aria-pressed="false">Correct batch effect</button>
+  </div>
+  <div class="row">
+    <div class="meter"><div class="lab"><span>Model score (AUC)</span><b id="sc">0.58</b></div><div class="bar"><i id="scb"></i></div></div>
+    <button id="reset">Start over</button>
+  </div>
+  <div class="msg" id="msg" style="margin-top:10px">Five problems are hiding in this table. Try the buttons in any order.</div>
+  <p class="note">An illustration with made-up numbers, not a real dataset.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const sv = document.getElementById('sv'), R = SK.rng(5), INK = SK.INK;
+const NR = 8, NC = 6, CW = 46, CH = 27, X0 = 74, Y0 = 46;
+const base = [];
+for (let r = 0; r < NR; r++) { base.push([]); for (let c = 0; c < NC; c++) base[r].push(0.15 + 0.45 * R()); }
+for (let r = 0; r < NR; r++) base[r][4] = base[r][1];                // F5 is a copy of F2
+const MISSING = [[1, 3], [3, 0], [5, 5], [6, 0], [6, 2], [6, 3], [6, 5]]; // row 7 (index 6) is mostly empty
+const OUT = [2, 5];
+const S = { imp: false, drop: false, red: false, out: false, batch: false };
+const GAIN = { imp: .06, drop: .04, red: .03, out: .05, batch: .10 };
+const MSG = {
+  imp: 'Missing values filled in with each feature\'s typical value (dashed cells). Check why they were missing first.',
+  drop: 'Sample 7 was mostly empty, so it goes. Some samples are not worth rescuing.',
+  red: 'F5 was an exact copy of F2. Duplicates add noise and no new information.',
+  out: 'That 999 was a typo-sized outlier. It would have dragged the whole model around.',
+  batch: 'Samples 5 to 8 came from a second lab and read higher across the board. After correction the batches overlap.'
+};
+const isMissing = (r, c) => MISSING.some(m => m[0] === r && m[1] === c);
+function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; }
+const colorOf = v => mix('#E9F8F1', '#7E6BE0', Math.max(0, Math.min(1, v)));
+function value(r, c) { return base[r][c] + (r >= 4 && !S.batch ? 0.32 : 0); }
+function colMean(c) { let s = 0, n = 0; for (let r = 0; r < NR; r++) if (!isMissing(r, c) && !(r === OUT[0] && c === OUT[1])) { s += value(r, c); n++; } return s / n; }
+
+// table scaffolding
+const gT = SK.el('g', {}, sv);
+for (let c = 0; c < NC; c++) SK.text(gT, X0 + c * CW + CW / 2, Y0 - 10, 'F' + (c + 1), { 'text-anchor': 'middle', 'font-size': 17 });
+for (let r = 0; r < NR; r++) SK.text(gT, X0 - 10, Y0 + r * CH + 19, 'S' + (r + 1), { 'text-anchor': 'end', 'font-size': 16 });
+const bA = SK.el('path', { d: `M${X0 - 46} ${Y0 + 2} v${4 * CH - 4}`, stroke: '#FF9EB5', 'stroke-width': 6, 'stroke-linecap': 'round' }, gT);
+const bB = SK.el('path', { d: `M${X0 - 46} ${Y0 + 4 * CH + 2} v${4 * CH - 4}`, stroke: '#8EC9FF', 'stroke-width': 6, 'stroke-linecap': 'round' }, gT);
+SK.text(gT, X0 - 58, Y0 + 2 * CH + 4, 'lab A', { 'text-anchor': 'middle', 'font-size': 14, transform: `rotate(-90 ${X0 - 58} ${Y0 + 2 * CH + 4})` });
+SK.text(gT, X0 - 58, Y0 + 6 * CH + 4, 'lab B', { 'text-anchor': 'middle', 'font-size': 14, transform: `rotate(-90 ${X0 - 58} ${Y0 + 6 * CH + 4})` });
+const cells = [];
+for (let r = 0; r < NR; r++) { cells.push([]); for (let c = 0; c < NC; c++) {
+  const g = SK.el('g', { class: 'anim' }, gT);
+  const rect = SK.el('rect', { x: X0 + c * CW + 2, y: Y0 + r * CH + 2, width: CW - 4, height: CH - 4, rx: 5, stroke: INK, 'stroke-width': 2 }, g);
+  const t = SK.text(g, X0 + c * CW + CW / 2, Y0 + r * CH + 19, '', { 'text-anchor': 'middle', 'font-size': 16 });
+  cells[r].push({ g, rect, t });
+} }
+const rowStrike = SK.el('line', { x1: X0 - 4, x2: X0 + NC * CW + 4, y1: Y0 + 6 * CH + CH / 2, y2: Y0 + 6 * CH + CH / 2, stroke: '#FF6B6B', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0, class: 'anim' }, gT);
+const colStrike = SK.el('line', { x1: X0 + 4 * CW + CW / 2, x2: X0 + 4 * CW + CW / 2, y1: Y0 - 4, y2: Y0 + NR * CH + 4, stroke: '#FF6B6B', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0, class: 'anim' }, gT);
+const dupNote = SK.text(gT, X0 + 4 * CW + CW / 2, Y0 + NR * CH + 22, 'F5 = F2?', { 'text-anchor': 'middle', 'font-size': 15, opacity: .8 });
+
+// PCA scatter
+const PX = 430, PY = 30, PW = 210, PH = 220;
+const gP = SK.el('g', {}, sv);
+SK.el('rect', { x: PX, y: PY, width: PW, height: PH, rx: 14, fill: '#fff', stroke: INK, 'stroke-width': 3 }, gP);
+SK.text(gP, PX + PW / 2, PY + PH + 22, 'PCA of the samples', { 'text-anchor': 'middle', 'font-size': 17 });
+SK.text(gP, PX + 10, PY + 20, 'PC1 →', { 'font-size': 14, opacity: .7 });
+const jit = Array.from({ length: NR }, () => [(R() - .5) * 50, (R() - .5) * 60]);
+const dots = [];
+for (let r = 0; r < NR; r++) {
+  const g = SK.el('g', { class: 'anim' }, gP);
+  SK.el('circle', { r: 10, fill: r < 4 ? '#FF9EB5' : '#8EC9FF', stroke: INK, 'stroke-width': 2.5 }, g);
+  SK.text(g, 0, 5, String(r + 1), { 'text-anchor': 'middle', 'font-size': 13 });
+  dots.push(g);
+}
+SK.el('circle', { cx: PX + 22, cy: PY + PH - 38, r: 6, fill: '#FF9EB5', stroke: INK, 'stroke-width': 2 }, gP);
+SK.text(gP, PX + 32, PY + PH - 33, 'lab A', { 'font-size': 14 });
+SK.el('circle', { cx: PX + 22, cy: PY + PH - 18, r: 6, fill: '#8EC9FF', stroke: INK, 'stroke-width': 2 }, gP);
+SK.text(gP, PX + 32, PY + PH - 13, 'lab B', { 'font-size': 14 });
+
+function render() {
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    const { g, rect, t } = cells[r][c];
+    let fill, label = '', dash = null;
+    if (r === OUT[0] && c === OUT[1] && !S.out) { fill = '#FF6B6B'; label = '999'; }
+    else if (isMissing(r, c) && !S.imp) { fill = '#E4E0D2'; label = '?'; }
+    else if (isMissing(r, c)) { fill = colorOf(colMean(c)); dash = '4 3'; }
+    else fill = colorOf(value(r, c));
+    rect.setAttribute('fill', fill); t.textContent = label;
+    dash ? rect.setAttribute('stroke-dasharray', dash) : rect.removeAttribute('stroke-dasharray');
+    const faded = (S.drop && r === 6) || (S.red && c === 4);
+    g.style.opacity = faded ? .18 : 1;
+  }
+  rowStrike.style.opacity = S.drop ? 1 : 0;
+  colStrike.style.opacity = S.red ? 1 : 0;
+  dupNote.style.opacity = S.red ? 0 : .8;
+  for (let r = 0; r < NR; r++) {
+    let cx = PX + PW / 2 + jit[r][0], cy = PY + PH / 2 - 10 + jit[r][1];
+    if (!S.batch) cx += r < 4 ? -48 : 48;
+    if (r === OUT[0] && !S.out) { cx = PX + PW - 22; cy = PY + 26; }
+    dots[r].style.transform = `translate(${cx}px, ${cy}px)`;
+    dots[r].style.opacity = S.drop && r === 6 ? 0 : 1;
+  }
+  let sc = 0.58; for (const k in S) if (S[k]) sc += GAIN[k];
+  document.getElementById('sc').textContent = sc.toFixed(2);
+  document.getElementById('scb').style.width = ((sc - 0.5) / 0.4 * 100) + '%';
+  document.querySelectorAll('#btns button').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k]));
+}
+document.getElementById('btns').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k; S[k] = !S[k];
+  const done = Object.values(S).filter(Boolean).length;
+  document.getElementById('msg').textContent = S[k] ? (done === 5 ? 'All five fixed. Same model, much better score.' : MSG[k]) : 'Problem is back. Toggle it again to fix it.';
+  render();
+});
+document.getElementById('reset').onclick = () => { for (const k in S) S[k] = false; document.getElementById('msg').textContent = 'Five problems are hiding in this table. Try the buttons in any order.'; render(); };
+render();
+</script>
+</body></html>

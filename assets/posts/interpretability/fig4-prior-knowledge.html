@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 4: Adding biological knowledge</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+</head><body>
+<div class="sk">
+  <h3>Seasoning with biology</h3>
+  <p class="sub">The model picked 13 genes. Pathway databases tell us what most of them do together, but not all.</p>
+  <svg id="sv" viewBox="0 0 640 340" role="img" aria-label="Genes selected by a model that sort into known pathway baskets, with three left in a basket for genes with no known pathway"></svg>
+  <div class="row" style="margin-top:8px"><button id="go" aria-pressed="false">Map genes to pathways</button></div>
+  <div class="msg" id="msg" style="margin-top:10px">These are the features the model found important. On their own they are just a list of names.</div>
+  <p class="note">An illustrative mapping, not results from a real study.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, sv = document.getElementById('sv'), R = SK.rng(14);
+const BASK = [['Insulin signaling', '#B7A8FF'], ['Inflammation', '#FF9EB5'], ['Lipid metabolism', '#FFD166'], ['No known pathway', '#E4E0D2']];
+const G = [['INSR', 0], ['IRS1', 0], ['PIK3CA', 0], ['AKT2', 0], ['IL6', 1], ['TNF', 1], ['CRP', 1], ['PPARG', 2], ['LPL', 2], ['APOA1', 2], ['LINC00473', 3], ['C6orf223', 3], ['TMEM163', 3]];
+const BW = 146, BG = 10, BX = k => 10 + k * (BW + BG), BY = 196, BH = 120;
+// model cloud
+SK.el('path', { d: 'M70 120 C30 110 30 60 80 56 C90 20 150 14 180 34 C220 6 300 10 320 36 C360 12 450 16 470 44 C530 36 580 70 560 104 C590 130 540 160 500 146 C470 170 400 168 380 150 C340 172 260 172 230 150 C190 170 110 166 100 140 C80 142 60 134 70 120 Z', fill: '#fff', stroke: INK, 'stroke-width': 3 }, sv);
+SK.text(sv, 320, 186, 'what the model selected  ↓', { 'text-anchor': 'middle', 'font-size': 16, opacity: .7 });
+const counts = BASK.map(() => 0);
+BASK.forEach(([name, col], k) => {
+  SK.el('path', { d: `M${BX(k)} ${BY} h${BW} l-10 ${BH} h${-BW + 20} Z`, fill: col, opacity: .35, stroke: 'none' }, sv);
+  SK.el('path', { d: `M${BX(k)} ${BY} h${BW} l-10 ${BH} h${-BW + 20} Z`, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-dasharray': k === 3 ? '6 5' : null }, sv);
+  SK.text(sv, BX(k) + BW / 2, BY + BH + 20, name, { 'text-anchor': 'middle', 'font-size': 16 });
+});
+const nodes = G.map(([n, k], i) => {
+  const g = SK.el('g', { class: 'anim' }, sv), w = n.length * 8.4 + 16;
+  const pill = SK.el('rect', { x: -w / 2, y: -13, width: w, height: 26, rx: 13, fill: '#fff', stroke: INK, 'stroke-width': 2.5, class: 'anim' }, g);
+  SK.text(g, 0, 6, n, { 'text-anchor': 'middle', 'font-size': 16 });
+  const slot = counts[k]++;
+  const home = [104 + (i % 5) * 104 + (R() - .5) * 20, 52 + Math.floor(i / 5) * 40 + (R() - .5) * 8];
+  const away = [BX(k) + BW / 2 + (slot % 2 ? 37 : -37) * (k === 3 ? 0 : 1), BY + 24 + (k === 3 ? slot * 32 : Math.floor(slot / 2) * 32)];
+  return { g, pill, col: BASK[k][1], home, away };
+});
+let mapped = false;
+function draw() {
+  nodes.forEach((n, i) => { const [x, y] = mapped ? n.away : n.home; n.g.style.transitionDelay = mapped ? (i * 60) + 'ms' : '0ms'; n.g.style.transform = `translate(${x}px, ${y}px)`; n.pill.style.fill = mapped ? n.col : '#fff'; });
+  const b = document.getElementById('go'); b.setAttribute('aria-pressed', mapped); b.textContent = mapped ? 'Back to the plain list' : 'Map genes to pathways';
+  document.getElementById('msg').textContent = mapped ? '10 of 13 genes fall into known pathways, which tells a mechanistic story. The 3 left over are not noise by default: they could be the new biology.'
+    : 'These are the features the model found important. On their own they are just a list of names.';
+}
+document.getElementById('go').onclick = () => { mapped = !mapped; draw(); };
+draw();
+</script>
+</body></html>

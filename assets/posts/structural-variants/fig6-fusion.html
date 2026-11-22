@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 6: Build a gene fusion</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.ctl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+.ctl .b { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctl button { font-size: 16px; padding: 1px 10px; }
+@media (max-width: 560px) { .ctl { grid-template-columns: 1fr; } }
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.lab { font-size: 16px; opacity: .75; }
+</style></head><body>
+<div class="sk">
+  <h3>Build a fusion</h3>
+  <p class="sub">The front of gene A joins the back of gene B. Choose where each gene breaks and see whether the result could make a working, always-on kinase.</p>
+  <div class="ctl">
+    <span>Gene A breaks after exon</span><div class="b" id="ba"></div>
+    <span>Gene B breaks before exon</span><div class="b" id="bb"></div>
+  </div>
+  <svg id="s" viewBox="0 0 660 400" role="img" aria-label="Two genes, the fused chromosome, the spliced fusion transcript and RNA sequencing reads that cross the junction"></svg>
+  <div class="facts">
+    <div class="stat"><small>Reading frame</small><b id="fr"></b></div>
+    <div class="stat"><small>Kinase domain</small><b id="ki"></b></div>
+    <div class="stat"><small>Partner's coiled-coil</small><b id="cc"></b></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <p class="note">Toy genes loosely modeled on EML4 (gene A) and ALK (gene B). Exon lengths are made up, and both genes are assumed to start their protein at the first base of exon 1.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+const INK = SK.INK, S = document.getElementById('s');
+const A = { ex: [130, 98, 151, 120, 89, 140], intr: [60, 45, 150, 55, 70], col: '#FF9EB5' };
+const Bg = { ex: [110, 87, 125, 140, 96, 160], intr: [50, 60, 170, 45, 55], col: '#8EC9FF' };
+const CC = [0, 1], KIN = [3, 4, 5];
+let ia = 3, jb = 4; // A keeps exons 1..ia, B keeps exons jb..6 (1-based)
+function mkBtns(id, vals, get, set) {
+  const box = document.getElementById(id);
+  vals.forEach(v => { const b = document.createElement('button'); b.textContent = v; b.onclick = () => { set(v); draw(); }; box.appendChild(b); });
+  return () => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', vals[k] === get()));
+}
+const syncA = mkBtns('ba', [1, 2, 3, 4, 5], () => ia, v => ia = v);
+const syncB = mkBtns('bb', [2, 3, 4, 5, 6], () => jb, v => jb = v);
+// genomic layout: exon width = len/4, intron as given
+function layout(g) { const out = []; let x = 0; g.ex.forEach((e, k) => { out.push({ k, x, w: e / 4 }); x += e / 4; if (k < g.intr.length) x += g.intr[k]; }); return { out, len: x }; }
+const LA = layout(A), LB = layout(Bg);
+let G = null;
+function gene(g, L, y, x0, sc, from, to, cut, fade) {
+  // from/to: genomic coordinate window (unscaled)
+  SK.el('line', { x1: x0, x2: x0 + (to - from) * sc, y1: y, y2: y, stroke: INK, 'stroke-width': 2.5 }, G);
+  L.out.forEach(e => {
+    const a = Math.max(e.x, from), b = Math.min(e.x + e.w, to); if (b <= a) return;
+    const isK = g === Bg && KIN.includes(e.k), isC = g === A && CC.includes(e.k);
+    SK.el('rect', { x: x0 + (a - from) * sc, y: y - 12, width: (b - a) * sc, height: 24, rx: 4, fill: g.col, stroke: INK, 'stroke-width': isK || isC ? 3.5 : 2, opacity: fade && fade(e.k) ? .3 : 1 }, G);
+    if ((b - a) * sc > 14) SK.text(G, x0 + ((a + b) / 2 - from) * sc, y + 5, e.k + 1, { 'font-size': 14, 'text-anchor': 'middle' });
+  });
+  if (cut !== undefined) { const cx = x0 + (cut - from) * sc; SK.el('line', { x1: cx, x2: cx, y1: y - 20, y2: y + 20, stroke: '#FF6B6B', 'stroke-width': 4, 'stroke-linecap': 'round' }, G); }
+}
+function bracket(x1, x2, y, t) {
+  SK.el('path', { d: `M${x1} ${y + 6} L${x1} ${y} L${x2} ${y} L${x2} ${y + 6}`, fill: 'none', stroke: INK, 'stroke-width': 2 }, G);
+  SK.text(G, (x1 + x2) / 2, y - 5, t, { 'font-size': 14, 'text-anchor': 'middle' });
+}
+function read(x, y, len, col) { SK.el('rect', { x, y: y - 4, width: len, height: 8, rx: 3, fill: col, stroke: INK, 'stroke-width': 1.6 }, G); }
+function draw() {
+  syncA(); syncB();
+  if (G) G.remove(); G = SK.el('g', {}, S);
+  const X0 = 20, WID = 620;
+  // break points: middle of intron ia (after exon ia) in A, intron jb-1 in B
+  const ea = LA.out[ia - 1], cutA = ea.x + ea.w + A.intr[ia - 1] / 2;
+  const eb = LB.out[jb - 1], cutB = eb.x - Bg.intr[jb - 2] / 2;
+  const scA = WID / LA.len, scB = WID / LB.len;
+  SK.text(G, X0, 18, 'Gene A (5′ partner, like EML4)', { class: 'lab' });
+  gene(A, LA, 48, X0, scA, 0, LA.len, cutA);
+  bracket(X0 + LA.out[0].x * scA, X0 + (LA.out[1].x + LA.out[1].w) * scA, 26, 'coiled-coil');
+  SK.text(G, X0, 88, 'Gene B (3′ partner, like ALK)', { class: 'lab' });
+  gene(Bg, LB, 118, X0, scB, 0, LB.len, cutB);
+  bracket(X0 + LB.out[3].x * scB, X0 + (LB.out[5].x + LB.out[5].w) * scB, 96, 'kinase domain');
+  // fused DNA
+  SK.text(G, X0, 160, 'Fused chromosome (DNA): the break can sit anywhere in the intron', { class: 'lab' });
+  const fl = cutA + (LB.len - cutB), sc = WID / fl;
+  gene(A, LA, 186, X0, sc, 0, cutA);
+  gene(Bg, LB, 186, X0 + cutA * sc, sc, cutB, LB.len);
+  SK.el('path', { d: `M${X0 + cutA * sc - 6} 166 L${X0 + cutA * sc} 174 L${X0 + cutA * sc + 6} 166`, fill: 'none', stroke: '#FF6B6B', 'stroke-width': 3 }, G);
+  // transcript
+  const lenA = A.ex.slice(0, ia).reduce((s, v) => s + v, 0), lenBskip = Bg.ex.slice(0, jb - 1).reduce((s, v) => s + v, 0);
+  const inFrame = lenA % 3 === lenBskip % 3, kinase = jb <= 4, cc = ia >= 2;
+  SK.text(G, X0, 228, 'Fusion mRNA after splicing: introns vanish, exons butt together', { class: 'lab' });
+  const exs = A.ex.slice(0, ia).map((l, k) => ({ l, k, g: A })).concat(Bg.ex.slice(jb - 1).map((l, k) => ({ l, k: k + jb - 1, g: Bg })));
+  const tl = exs.reduce((s, e) => s + e.l, 0), ts = WID / tl;
+  let x = X0, jx = 0;
+  exs.forEach((e, n) => {
+    const w = e.l * ts, bad = e.g === Bg && !inFrame;
+    SK.el('rect', { x, y: 242, width: w, height: 26, rx: 4, fill: e.g.col, stroke: INK, 'stroke-width': 2, opacity: bad ? .35 : 1 }, G);
+    SK.text(G, x + w / 2, 260, (e.g === A ? 'A' : 'B') + (e.k + 1), { 'font-size': 14, 'text-anchor': 'middle', opacity: bad ? .5 : 1 });
+    if (e.g === Bg && n && exs[n - 1].g === A) jx = x;
+    x += w;
+  });
+  SK.el('line', { x1: jx, x2: jx, y1: 236, y2: 274, stroke: '#FF6B6B', 'stroke-width': 3 }, G);
+  if (!inFrame) { const sx = jx + 28; SK.el('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = Math.PI / 8 + i * Math.PI / 4; return (sx + 13 * Math.cos(a)) + ',' + (255 + 13 * Math.sin(a)); }).join(' '), fill: '#FF6B6B', stroke: INK, 'stroke-width': 2 }, G); SK.text(G, sx, 259, 'stop', { 'font-size': 9, 'text-anchor': 'middle', fill: '#fff' }); }
+  // reads
+  SK.text(G, X0, 300, 'RNA-seq reads from the tumor', { class: 'lab' });
+  [[-38, 314], [-20, 328], [-52, 342]].forEach(([o, y]) => { read(jx + o, y, -o, A.col); read(jx, y, 70 + o, Bg.col); });
+  if (jx < 400) SK.text(G, jx + 80, 332, 'junction reads cross the join', { 'font-size': 14 });
+  else SK.text(G, jx - 62, 332, 'junction reads cross the join', { 'font-size': 14, 'text-anchor': 'end' });
+  [[jx - 150, jx + 95, 362], [jx - 115, jx + 140, 378]].forEach(([a, b, y]) => { read(Math.max(X0, a), y, 34, A.col); read(Math.min(X0 + WID - 34, b), y, 34, Bg.col); SK.el('path', { d: `M${Math.max(X0, a) + 34} ${y} Q ${(a + b) / 2 + 17} ${y - 10} ${Math.min(X0 + WID - 34, b)} ${y}`, fill: 'none', stroke: INK, 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }, G); });
+  SK.text(G, Math.min(X0 + WID, jx + 180), 396, 'spanning pairs: one end in each gene', { 'font-size': 14, 'text-anchor': 'end' });
+  document.getElementById('fr').textContent = inFrame ? 'in frame' : 'out of frame';
+  document.getElementById('ki').textContent = kinase ? 'kept' : 'cut';
+  document.getElementById('cc').textContent = cc ? 'kept' : 'partly lost';
+  document.getElementById('msg').textContent =
+    !inFrame ? 'Out of frame. After the junction the ribosome reads gene B in the wrong three-letter rhythm and soon hits a stop. The reads still show a fusion, but it probably makes no working protein. Callers report these, and interpretation filters them.'
+    : !kinase ? 'In frame, but the break falls inside the kinase domain, so part of the engine is missing. A caller will find this fusion; it is unlikely to be the one driving the tumor.'
+    : !cc ? 'In frame with the whole kinase kept, but only part of the coiled-coil from gene A. That coil helps two copies of the protein stick together and switch each other on, so activity is uncertain.'
+    : 'In frame, kinase kept, coiled-coil kept. Gene A\'s promoter keeps the fusion expressed and its coiled-coil pairs fusion proteins so the kinase stays switched on. This is the shape of a targetable driver, and the kind of result that changes treatment.';
+}
+draw();
+</script>
+</body></html>
