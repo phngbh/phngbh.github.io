@@ -18,8 +18,10 @@ body{padding:4px 10px 12px 4px}
 window.__reloadOnResize=true;
 const INK='#2F2A44',FONT="'Patrick Hand','Comic Sans MS',cursive";
 const cv=document.getElementById('c3'),ctx=cv.getContext('2d');
-const dpr=window.devicePixelRatio||1,W=cv.parentElement.clientWidth-24||640,H=290;
-cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+// Draw at a logical width of at least MINW and scale the whole scene down on narrow (phone) screens,
+// so the neurons keep their spacing instead of piling on top of each other.
+const MINW=500,dpr=window.devicePixelRatio||1,CW=cv.parentElement.clientWidth-24||640,W=Math.max(CW,MINW),sc=CW/W,H=290;
+cv.width=CW*dpr;cv.height=H*sc*dpr;cv.style.height=H*sc+'px';ctx.setTransform(dpr*sc,0,0,dpr*sc,0,0);
 if(document.fonts&&document.fonts.load)document.fonts.load("20px 'Patrick Hand'");
 const dl=Math.max(34,W*0.065);
 const N=[{n:'Pip',r:32,y:170,col:'#FF9EB5'},{n:'Bo',r:38,y:145,col:'#B7A8FF'},{n:'Cleo',r:32,y:175,col:'#8EE3C6'}].map(o=>({...o,ch:0,fire:-9e9}));

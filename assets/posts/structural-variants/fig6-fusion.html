@@ -17,7 +17,7 @@
     <span>Gene A breaks after exon</span><div class="b" id="ba"></div>
     <span>Gene B breaks before exon</span><div class="b" id="bb"></div>
   </div>
-  <svg id="s" viewBox="0 0 660 400" role="img" aria-label="Two genes, the fused chromosome, the spliced fusion transcript and RNA sequencing reads that cross the junction"></svg>
+  <svg id="s" viewBox="0 0 660 412" role="img" aria-label="Two genes, the fused chromosome, the spliced fusion transcript and RNA sequencing reads that cross the junction"></svg>
   <div class="facts">
     <div class="stat"><small>Reading frame</small><b id="fr"></b></div>
     <div class="stat"><small>Kinase domain</small><b id="ki"></b></div>
@@ -43,7 +43,7 @@ const syncB = mkBtns('bb', [2, 3, 4, 5, 6], () => jb, v => jb = v);
 // genomic layout: exon width = len/4, intron as given
 function layout(g) { const out = []; let x = 0; g.ex.forEach((e, k) => { out.push({ k, x, w: e / 4 }); x += e / 4; if (k < g.intr.length) x += g.intr[k]; }); return { out, len: x }; }
 const LA = layout(A), LB = layout(Bg);
-let G = null;
+let G = null, ROOT = null;
 function gene(g, L, y, x0, sc, from, to, cut, fade) {
   // from/to: genomic coordinate window (unscaled)
   SK.el('line', { x1: x0, x2: x0 + (to - from) * sc, y1: y, y2: y, stroke: INK, 'stroke-width': 2.5 }, G);
@@ -62,13 +62,15 @@ function bracket(x1, x2, y, t) {
 function read(x, y, len, col) { SK.el('rect', { x, y: y - 4, width: len, height: 8, rx: 3, fill: col, stroke: INK, 'stroke-width': 1.6 }, G); }
 function draw() {
   syncA(); syncB();
-  if (G) G.remove(); G = SK.el('g', {}, S);
+  if (ROOT) ROOT.remove(); ROOT = G = SK.el('g', {}, S);
   const X0 = 20, WID = 620;
   // break points: middle of intron ia (after exon ia) in A, intron jb-1 in B
   const ea = LA.out[ia - 1], cutA = ea.x + ea.w + A.intr[ia - 1] / 2;
   const eb = LB.out[jb - 1], cutB = eb.x - Bg.intr[jb - 2] / 2;
   const scA = WID / LA.len, scB = WID / LB.len;
   SK.text(G, X0, 18, 'Gene A (5′ partner, like EML4)', { class: 'lab' });
+  // everything below the first title drops 12 units, so the coiled-coil label clears the title
+  G = SK.el('g', { transform: 'translate(0,12)' }, G);
   gene(A, LA, 48, X0, scA, 0, LA.len, cutA);
   bracket(X0 + LA.out[0].x * scA, X0 + (LA.out[1].x + LA.out[1].w) * scA, 26, 'coiled-coil');
   SK.text(G, X0, 88, 'Gene B (3′ partner, like ALK)', { class: 'lab' });
