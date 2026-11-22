@@ -15,6 +15,15 @@
     var giscus = document.querySelector('iframe.giscus-frame');
     if (giscus) giscus.contentWindow.postMessage({ giscus: { setConfig: { theme: next === 'light' ? 'noborder_light' : 'transparent_dark' } } }, 'https://giscus.app');
   });
+  // Data tables (3+ columns): copy each header onto its cells so phones can show them as labelled cards.
+  document.querySelectorAll('.prose table').forEach(function (t) {
+    var heads = [].map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
+    if (heads.length < 3) return;
+    t.classList.add('data-table');
+    t.querySelectorAll('tbody tr').forEach(function (r) {
+      [].forEach.call(r.children, function (c, i) { if (heads[i]) c.setAttribute('data-label', heads[i]); });
+    });
+  });
   // Interactive figures report their height so each frame fits its content.
   addEventListener('message', function (e) {
     if (!e.data || !e.data.figH) return;

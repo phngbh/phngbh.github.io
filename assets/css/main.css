@@ -135,6 +135,8 @@ pre code { background: none; border: 0; padding: 0; }
 .prose td, .prose th { padding: 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
 .prose td:first-child { color: var(--muted); font-family: var(--font-ui); font-size: .82rem; line-height: 1.9; padding-right: 20px; }
 .prose tr:last-child td { border-bottom: 0; }
+.prose table.data-table td, .prose table.data-table th { padding-right: 18px; }
+.prose table.data-table td:last-child, .prose table.data-table th:last-child { padding-right: 0; }
 .prose td[colspan] { padding: 0; border: 0; height: 0 !important; line-height: 0; }
 .prose td u { text-decoration: none; color: var(--muted); }
 .prose th { font-family: var(--font-ui); font-size: .8rem; color: var(--muted); font-weight: 500; }
@@ -219,6 +221,13 @@ pre code { background: none; border: 0; padding: 0; }
   .prose table, .prose tbody, .prose tr, .prose td { display: block; width: 100% !important; }
   .prose td:first-child { padding: 14px 0 0; border: 0; line-height: 1.4; }
   .prose td:last-child { padding-top: 2px; }
+  /* data tables (3+ columns, labelled by footer script): each row becomes a card, each cell gets its header as a label */
+  .prose table.data-table thead { display: none; }
+  .prose table.data-table tr { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .prose table.data-table tr:last-child { border-bottom: 0; }
+  .prose table.data-table td { padding: 0; border: 0; }
+  .prose table.data-table td:first-child { color: var(--fg); font-family: var(--font-ui); font-size: .95rem; font-weight: 600; line-height: 1.45; padding: 0; }
+  .prose table.data-table td:not(:first-child)::before { content: attr(data-label); display: block; margin-top: 10px; font-family: var(--font-ui); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
   .hero { min-height: 70vh; }
   .hero .summary { font-size: 1.05rem; }
 }
