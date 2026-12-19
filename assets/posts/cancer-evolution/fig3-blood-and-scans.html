@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 3: Four years of blood tests and scans</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.sk .row { margin: 8px 0; }
+.sk button { font-size: 15px; padding: 2px 9px; }
+</style></head><body>
+<div class="sk">
+  <h3>Four years, two families</h3>
+  <p class="sub">The main tumor and its KRAS branch after surgery. Blood tests see smaller tumors than scans do. Pick a moment.</p>
+  <div class="row" id="b"></div>
+  <svg id="s" viewBox="0 0 660 390" role="img" aria-label="Tumor cell numbers over 50 months for drug-sensitive cells and KRAS-mutant cells, with detection limits for blood tests and scans"></svg>
+  <div class="msg" id="m" aria-live="polite"></div>
+  <p class="note">Schematic curves drawn for this story, not patient data. Detection limits vary widely between tests and tumors.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+// Phones get their own layout, so labels stay readable instead of shrinking with the drawing.
+const MQ = matchMedia('(max-width: 480px)'), NAR = MQ.matches; MQ.addEventListener('change', () => location.reload());
+if (NAR) document.getElementById('s').setAttribute('viewBox', '0 0 425 390');
+const S = document.getElementById('s'), INK = SK.INK;
+const R = NAR ? 420 : 652, X = m => NAR ? 40 + m * 7.4 : 46 + m * 11.9, Y = v => 330 - (v - 3) * 41;
+const SE = [[0, 7.9], [1.5, 8], [4, 6.6], [7, 5.6], [18, 7.7], [24, 9.1], [25, 9.3], [28, 8.1], [31, 7.3], [36, 6.9], [41, 7.9], [47, 9.2], [50, 8.6]];
+const KR = [[0, 3.6], [1.5, 3.7], [7, 3.1], [18, 4.2], [25, 5], [30, 6.6], [34, 8.1], [36, 9.1], [41, 8.2], [47, 7.1], [50, 7.5]];
+const TN = ['chemo', 'cetuximab', 'chemo', 'anti-EGFR'];
+const TX = [[1.5, 7, 'chemo', '#E5DDCB'], [25, 36, 'chemo + cetuximab', '#FFD166'], [36, 47, 'new chemo', '#E5DDCB'], [47, 50.5, 'anti-EGFR', '#FFD166']];
+TX.forEach(([a, b, t, c], i) => {
+  SK.el('rect', { x: X(a), y: 30, width: X(b) - X(a), height: 300, fill: c, opacity: .28 }, S);
+  SK.el('rect', { x: X(a), y: 30, width: X(b) - X(a), height: 10, fill: c, stroke: INK, 'stroke-width': 2 }, S);
+  SK.text(S, i === 3 ? R + 3 : NAR && i === 2 ? X(a) + 22 : (X(a) + X(b)) / 2, 22, NAR ? TN[i] : t, { 'font-size': 15, 'text-anchor': i === 3 ? 'end' : 'middle' });
+});
+SK.el('path', { d: `M${X(0)} 30 V330 H${R}`, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-linecap': 'round' }, S);
+[0, 12, 24, 36, 48].forEach(m => SK.text(S, X(m), 350, m, { 'font-size': 15, 'text-anchor': 'middle' }));
+SK.text(S, NAR ? 228 : 350, 374, 'Months since surgery', { 'font-size': 16, 'text-anchor': 'middle' });
+const yl = SK.text(S, 0, 0, 'Tumor cells (log scale)', { 'font-size': 16, 'text-anchor': 'middle' }); yl.setAttribute('transform', 'translate(24 180) rotate(-90)');
+[[9, NAR ? 'scan limit' : 'a scan can see it'], [7.4, NAR ? 'blood limit' : 'a blood test can see it']].forEach(([v, t]) => { SK.el('line', { x1: X(0), x2: R, y1: Y(v), y2: Y(v), stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '7 6' }, S); SK.text(S, X(4.6), Y(v) - 6, t, { 'font-size': 15 }); });
+const path = P => P.map((p, i) => { if (!i) return `M${X(p[0])} ${Y(p[1])}`; return `L${X(p[0])} ${Y(p[1])}`; }).join(' ');
+[[SE, '#4F9FE0'], [KR, '#E5484D']].forEach(([P, c]) => SK.el('path', { d: path(P), fill: 'none', stroke: c, 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, S));
+SK.text(S, X(8.5), Y(5.0), 'main tumor', { 'font-size': 17 }); SK.text(S, X(13), Y(3.25), 'KRAS branch', { 'font-size': 17 });
+const at = (P, m) => { for (let i = 1; i < P.length; i++) if (m <= P[i][0]) { const [a, u] = P[i - 1], [b, v] = P[i]; return u + (v - u) * (m - a) / (b - a); } return P[P.length - 1][1]; };
+const cur = SK.el('line', { y1: 30, y2: 330, stroke: INK, 'stroke-width': 3 }, S);
+const c1 = SK.el('circle', { r: 8, fill: '#8EC9FF', stroke: INK, 'stroke-width': 3 }, S), c2 = SK.el('circle', { r: 8, fill: '#FF6B6B', stroke: INK, 'stroke-width': 3 }, S);
+const EV = [
+  [1.2, 'Month 1', 'Blood positive, scan clean. The surgeon removed everything visible, but tumor DNA is still in the blood.'],
+  [7, 'Month 7', 'After chemotherapy the blood test is negative. That means below the limit of the test, which is not the same as zero.'],
+  [18, 'Month 18', 'Blood positive again, scan still clean. The relapse is there, but nobody can see where.'],
+  [24, 'Month 24', 'The scan catches up: spots in the liver, six months after the blood test.'],
+  [34, 'Month 34', 'The main tumor has shrunk, and the KRAS branch has just surfaced in the blood. The drug cleared the space it is growing into.'],
+  [36, 'Month 36', 'Progression on the scan. Almost everything growing now belongs to the KRAS branch, so cetuximab stops.'],
+  [47, 'Month 47', 'Without cetuximab the KRAS branch has lost its advantage and dropped below the blood limit. Cells that respond to anti-EGFR drugs dominate again.'],
+  [50, 'Month 50', 'Anti-EGFR treatment works a second time, for now. The KRAS branch is already growing again.']
+];
+const B = document.getElementById('b');
+EV.forEach((e, i) => { const b = document.createElement('button'); b.textContent = e[1]; b.onclick = () => go(i); B.appendChild(b); });
+function go(i) {
+  const m = EV[i][0]; cur.setAttribute('x1', X(m)); cur.setAttribute('x2', X(m));
+  c1.setAttribute('cx', X(m)); c1.setAttribute('cy', Y(at(SE, m))); c2.setAttribute('cx', X(m)); c2.setAttribute('cy', Y(at(KR, m)));
+  document.getElementById('m').textContent = EV[i][2]; [...B.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+}
+go(0);
+</script>
+</body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 4: The wiring behind Lan's tumor</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.sk .row { margin: 8px 0; }
+.sk button { font-size: 16px; padding: 3px 10px; }
+.sk svg .node { cursor: pointer; }
+.sk svg .node:focus { outline: none; }
+.sk svg .node:focus-visible .shape { stroke-dasharray: 5 3; }
+</style></head><body>
+<div class="sk">
+  <h3>The wiring behind Lan's tumor</h3>
+  <p class="sub">Square boxes are accelerators, rounded ones are brakes. Pick a moment, then tap any gene to see what it does.</p>
+  <div class="row" id="b"></div>
+  <svg id="s" viewBox="0 0 660 480" role="group" aria-label="Five signaling pathways in colon cancer, from the cell surface to the nucleus, and the genes mutated in each"></svg>
+  <div class="msg" id="m" aria-live="polite"></div>
+  <p class="note">Simplified: real pathways have many more parts and talk to each other.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+// Phones get their own layout, so labels stay readable instead of shrinking with the drawing.
+const MQ = matchMedia('(max-width: 480px)'), NAR = MQ.matches; MQ.addEventListener('change', () => location.reload());
+if (NAR) document.getElementById('s').setAttribute('viewBox', '0 0 458 496');
+const S = document.getElementById('s'), INK = SK.INK;
+const FILL = { idle: '#FFFFFF', on: '#FFD166', stuck: '#FF6B6B', lost: '#CFC8B8', blocked: '#8EC9FF', brake: '#8EE3C6' };
+// cell surface and nucleus
+SK.el('rect', { x: 4, y: 50, width: NAR ? 450 : 652, height: 24, rx: 12, fill: '#FFE9A8', stroke: INK, 'stroke-width': 2 }, S);
+SK.text(S, 6, 22, 'outside the cell', { 'font-size': 15, opacity: .75 });
+SK.el('rect', { x: 4, y: 338, width: NAR ? 450 : 652, height: 92, rx: 14, fill: '#FFFFFF', opacity: .55 }, S);
+SK.el('rect', { x: 4, y: 338, width: NAR ? 450 : 652, height: 92, rx: 14, fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '8 6' }, S);
+SK.text(S, NAR ? 229 : 330, 422, 'nucleus: what the cell decides to do', { 'font-size': 15, 'text-anchor': 'middle', opacity: .75 });
+// id: label, x, y, brake?, description
+const N = {
+  EGFR: ['EGFR', 70, 62, 0, 'EGFR: the antenna for growth signals. Cetuximab and panitumumab sit on it and block the signal.'],
+  HER2: ['HER2 / MET', 190, 62, 0, 'HER2 and MET: other antennas that feed the same wires. Extra copies of either can keep the signal going when EGFR is blocked.'],
+  KRAS: ['KRAS / NRAS', 70, 145, 0, 'KRAS and NRAS: relay switches. KRAS is mutated in roughly 4 in 10 colorectal cancers. Stuck on, it no longer listens to EGFR.'],
+  BRAF: ['BRAF', 70, 212, 0, 'BRAF: the next relay. The V600E mutation sticks it on, and needs its own drug combination, such as encorafenib with cetuximab.'],
+  ERK: ['MEK, ERK', 70, 279, 0, 'MEK and ERK: the last relays before the nucleus. They are rarely mutated here, but almost everything above runs through them.'],
+  PI3K: ['PIK3CA', 190, 145, 0, 'PIK3CA: switches on the survival wire. It is mutated in one of the branches of Lan\'s tumor.'],
+  AKT: ['AKT', 190, 279, 0, 'AKT: passes on the message to survive and grow.'],
+  PTEN: ['PTEN', 292, 212, 1, 'PTEN: the brake on the survival wire. Some tumors lose it instead of mutating PIK3CA. The effect is similar.'],
+  WNT: ['WNT receptor', 410, 62, 0, 'WNT: the signal that tells stem cells at the bottom of a crypt to keep renewing.'],
+  APC: ['APC', 410, 145, 1, 'APC: the brake that destroys beta-catenin. Most colorectal cancers lose it, often as the first step. Lan\'s did at 29.'],
+  CAT: ['β-catenin', 410, 212, 0, 'Beta-catenin: carries the WNT message to the nucleus. Without APC it piles up and the message never stops.'],
+  MYC: ['MYC', 410, 279, 0, 'MYC: switches on many of the genes a cell needs to grow.'],
+  FBX: ['FBXW7', 292, 279, 1, 'FBXW7: a brake that clears away MYC and other growth proteins. It is lost in one region of Lan\'s tumor.'],
+  TGF: ['TGF-β rec.', 520, 62, 1, 'TGF-beta receptor: receives a signal that tells colon cells to stop dividing.'],
+  SMAD: ['SMAD4', 520, 180, 1, 'SMAD4: carries the stop signal to the nucleus. It is lost in one branch of Lan\'s tumor.'],
+  P53: ['TP53', 612, 212, 1, 'TP53: reacts to damaged DNA by pausing the cell or telling it to self-destruct. It is lost in more than half of colorectal cancers, including Lan\'s.']
+};
+if (NAR) {
+  const P = { EGFR: 46, HER2: [140, 'HER2/MET'], KRAS: [46, 'KRAS'], BRAF: 46, ERK: 46, PI3K: 140, AKT: 140, PTEN: 205, WNT: [285, 'WNT'], APC: 285, CAT: 285, MYC: 285, FBX: 207, TGF: [362, 'TGF-β'], SMAD: 362, P53: 424 };
+  for (const k in P) { const [x, t] = [].concat(P[k]); N[k][1] = x; if (t) N[k][0] = t; }
+}
+const W = NAR ? { EGFR: 70, HER2: 84, KRAS: 70, BRAF: 70, ERK: 84, PI3K: 74, AKT: 54, PTEN: 56, WNT: 60, APC: 58, CAT: 84, MYC: 52, FBX: 62, TGF: 62, SMAD: 64, P53: 56 } : { HER2: 100, KRAS: 110, WNT: 108, TGF: 94, P53: 76, FBX: 78, PTEN: 70 }, w = k => W[k] || 92;
+// wires: from, to, inhibits?
+const E = [['EGFR', 'KRAS'], ['EGFR', 'PI3K'], ['HER2', 'KRAS'], ['HER2', 'PI3K'], ['KRAS', 'BRAF'], ['BRAF', 'ERK'], ['PI3K', 'AKT'], ['PTEN', 'AKT', 1], ['WNT', 'APC', 1], ['APC', 'CAT', 1], ['CAT', 'MYC'], ['FBX', 'MYC', 1], ['TGF', 'SMAD']];
+const O = { grow: ['divide', 70, 'ERK'], live: ['survive', 190, 'AKT'], renew: ['keep renewing', 400, 'MYC'], stop: ['stop', 518, 'SMAD'], die: ['repair or die', 607, 'P53'] };
+if (NAR) Object.assign(O, { grow: ['divide', 46, 'ERK'], live: ['survive', 140, 'AKT'], renew: ['renew', 285, 'MYC'], stop: ['stop', 362, 'SMAD'], die: ['repair', 424, 'P53'] });
+const OW = NAR ? { grow: 64, live: 68, renew: 62, stop: 48, die: 56 } : { grow: 90, live: 90, renew: 118, stop: 64, die: 92 };
+const wires = [];
+function wire(x1, y1, x2, y2, inh, from) {
+  const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, g = SK.el('g', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, S);
+  SK.el('path', { d: `M${x1} ${y1}L${x2} ${y2}` }, g);
+  SK.el('path', { d: inh ? `M${x2 - uy * 9} ${y2 + ux * 9}L${x2 + uy * 9} ${y2 - ux * 9}` : `M${x2 - ux * 9 - uy * 7} ${y2 - uy * 9 + ux * 7}L${x2} ${y2}L${x2 - ux * 9 + uy * 7} ${y2 - uy * 9 - ux * 7}` }, g);
+  wires.push({ g, from });
+}
+E.forEach(([a, b, inh]) => {
+  const A = N[a], B = N[b];
+  if (a === 'FBX') return wire(A[1] + w(a) / 2 + 3, A[2], B[1] - w(b) / 2 - 5, B[2], inh, a);
+  if (a === 'PTEN') return wire(A[1] - 18, A[2] + 20, B[1] + (NAR ? 18 : 30), B[2] - 23, inh, a);
+  const s = Math.sign(B[1] - A[1]);
+  wire(A[1] + s * 22, A[2] + 20, B[1] - s * 26, B[2] - 23, inh, a);
+});
+for (const k in O) { const n = N[O[k][2]]; wire(n[1], n[2] + 20, O[k][1], 351, 0, O[k][2]); }
+const DX = N.P53[1];
+SK.text(S, DX, 112, 'DNA', { 'font-size': 16, 'text-anchor': 'middle' }); SK.text(S, DX, 130, 'damage', { 'font-size': 16, 'text-anchor': 'middle' });
+wire(DX, 140, DX, 189, 0, 'DNA');
+const el = {};
+for (const k in O) {
+  const g = SK.el('g', {}, S); el[k] = SK.el('rect', { x: O[k][1] - OW[k] / 2, y: 356, width: OW[k], height: 32, rx: 9, stroke: INK, 'stroke-width': 2.5 }, g);
+  SK.text(g, O[k][1], 378, O[k][0], { 'font-size': 17, 'text-anchor': 'middle' });
+}
+for (const k in N) {
+  const [t, x, y, br] = N[k], g = SK.el('g', { class: 'node', tabindex: 0, role: 'button', 'aria-label': t }, S);
+  el[k] = SK.el('rect', { class: 'shape', x: x - w(k) / 2, y: y - 17, width: w(k), height: 34, rx: br ? 17 : 5, stroke: INK, 'stroke-width': 3 }, g);
+  SK.text(g, x, y + 6, t, { 'font-size': 17, 'text-anchor': 'middle' });
+  const say = () => { document.getElementById('m').textContent = N[k][4]; };
+  g.addEventListener('click', say); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); say(); } });
+}
+[['on', 'signal on'], ['stuck', 'stuck on'], ['blocked', 'blocked by drug'], ['brake', 'working brake'], ['lost', 'lost brake']].reduce((x, [c, t], i) => {
+  const y = NAR && i > 2 ? 474 : 448; if (NAR && i === 3) x = 8;
+  SK.el('rect', { x, y, width: 20, height: 17, rx: 5, fill: FILL[c], stroke: INK, 'stroke-width': 2 }, S); SK.text(S, x + 26, y + 14, t, { 'font-size': 16 }); return x + 46 + t.length * 8;
+}, 8);
+const brakes = { PTEN: 'brake', APC: 'brake', FBX: 'brake', TGF: 'brake', SMAD: 'brake', P53: 'brake', stop: 'brake', die: 'brake' };
+const calm = { ...brakes, EGFR: 'on', KRAS: 'on', BRAF: 'on', ERK: 'on', PI3K: 'on', AKT: 'on', grow: 'on', live: 'on' };
+const lan = { ...calm, APC: 'lost', CAT: 'on', MYC: 'on', renew: 'on', P53: 'lost', die: 'lost' };
+const drug = { ...lan, EGFR: 'blocked', KRAS: 'idle', BRAF: 'idle', ERK: 'idle', PI3K: 'idle', AKT: 'idle', grow: 'idle', live: 'idle' };
+const V = [
+  ['Healthy cell', calm, 'Growth signals arrive, the cell divides, and the signal fades. All the brakes work, and APC keeps the renewal wire quiet.'],
+  ['Lan\'s trunk', lan, 'Every cancer cell has lost APC and TP53. The renewal wire never switches off, and damaged cells no longer stop. KRAS is normal, so growth still depends on EGFR.'],
+  ['Her branches', { ...lan, PI3K: 'stuck', SMAD: 'lost', stop: 'lost', FBX: 'lost' }, 'Extra changes found only in parts of the tumor: PIK3CA, SMAD4 and FBXW7, all shown at once here. No single cell in this story has all three.'],
+  ['Cetuximab', drug, 'The antibody blocks EGFR, and with normal KRAS the wires below it go quiet. APC and TP53 are still lost, which is one reason the drug holds the tumor back but does not cure it.'],
+  ['KRAS escapes', { ...drug, KRAS: 'stuck', BRAF: 'on', ERK: 'on', grow: 'on' }, 'EGFR is still blocked, but KRAS sits below it and is stuck on. The growth wire is live again, and the drug can do nothing about it.'],
+  ['Other exits', { ...drug, HER2: 'stuck', KRAS: 'stuck', BRAF: 'stuck', ERK: 'on', PI3K: 'stuck', AKT: 'on', grow: 'on', live: 'on' }, 'Different tumors find different ways around the same drug: NRAS, BRAF, extra HER2 or MET, or a change in PIK3CA. One is often enough. They are shown together here.']
+];
+const B = document.getElementById('b');
+V.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v[0]; b.onclick = () => go(i); B.appendChild(b); });
+function go(i) {
+  const st = V[i][1];
+  for (const k in el) { const s = st[k] || 'idle'; el[k].setAttribute('fill', FILL[s]); el[k].setAttribute('stroke-dasharray', s === 'lost' ? '6 5' : 'none'); }
+  wires.forEach(({ g, from }) => { const s = st[from] || 'idle', live = from === 'DNA' || s === 'on' || s === 'stuck' || s === 'brake'; g.setAttribute('stroke', s === 'stuck' ? '#D63A44' : INK); g.setAttribute('stroke-width', live ? 3.5 : 2); g.setAttribute('opacity', live ? 1 : .28); });
+  document.getElementById('m').textContent = V[i][2];
+  [...B.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+}
+go(1);
+</script>
+</body></html>

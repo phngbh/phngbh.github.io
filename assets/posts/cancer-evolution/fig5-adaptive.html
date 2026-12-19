@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 5: Maximum dose versus adaptive dosing</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.sk .row { margin: 8px 0; }
+.sk label.l { min-width: 190px; }
+</style></head><body>
+<div class="sk">
+  <h3>Kill them all, or keep some around?</h3>
+  <p class="sub">The same simulated tumor treated two ways. Adaptive dosing pauses the drug once the tumor has halved and restarts it when it grows back.</p>
+  <div class="row"><label class="l" for="f">Resistant cells at start</label><input type="range" id="f" min="0" max="4" step="1" value="1"><output id="fo"></output></div>
+  <div class="row"><label class="l" for="c">Growth cost of resistance</label><input type="range" id="c" min="0" max="60" step="10" value="30"><output id="co"></output></div>
+  <svg id="s" viewBox="0 0 660 440" role="img" aria-label="Simulated tumor size over time under maximum dose and adaptive dosing"></svg>
+  <div class="row"><div class="stat"><small>Maximum dose fails at</small><b id="t1"></b></div><div class="stat"><small>Adaptive dosing fails at</small><b id="t2"></b></div></div>
+  <div class="msg" id="m" aria-live="polite"></div>
+  <p class="note">A toy model of two cell families competing for the same space. Failure means the tumor is 20% larger than at the start. Times are model units, not a forecast for any patient.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+// MODEL-START
+const FR = [0.0001, 0.001, 0.01, 0.05, 0.2], N0 = .65, TMAX = 4000, DT = .05;
+function sim(f, cost, adaptive) {
+  const gS = .035, gR = gS * (1 - cost), kill = .06;
+  let S = N0 * (1 - f), R = N0 * f, on = true; const out = [];
+  for (let k = 0; k * DT <= TMAX; k++) {
+    const N = S + R, t = k * DT;
+    if (k % 20 === 0) out.push([t, S, R, on]);
+    if (N > 1.2 * N0) { out.push([t, S, R, on]); return { out, ttp: t }; }
+    if (adaptive) { if (on && N < .5 * N0) on = false; else if (!on && N > N0) on = true; }
+    S += DT * S * (gS * (1 - N) - (on ? kill : 0)); R += DT * R * gR * (1 - N);
+  }
+  return { out, ttp: null };
+}
+// MODEL-END
+// Phones get their own layout, so labels stay readable instead of shrinking with the drawing.
+const MQ = matchMedia('(max-width: 480px)'), NAR = MQ.matches; MQ.addEventListener('change', () => location.reload());
+if (NAR) document.getElementById('s').setAttribute('viewBox', '0 0 425 440');
+const R0 = NAR ? 418 : 645;
+const S = document.getElementById('s'), INK = SK.INK, G = SK.el('g', {}, S), $ = i => document.getElementById(i);
+function draw() {
+  const f = FR[+$('f').value], c = +$('c').value / 100;
+  $('fo').textContent = +(f * 100).toFixed(2) + '%'; $('co').textContent = Math.round(c * 100) + '%';
+  const R = [sim(f, c, false), sim(f, c, true)], end = Math.max(...R.map(r => r.ttp || TMAX)) * 1.04;
+  G.textContent = '';
+  const X = t => 20 + t / end * (R0 - 20);
+  R.forEach((r, i) => {
+    const top = 40 + i * 205, bot = top + 140, Y = v => bot - v / (1.25 * N0) * 130;
+    SK.text(G, 20, top - 12, i ? 'Adaptive dosing' : 'Maximum dose until failure', { 'font-size': 19 });
+    const area = (g, lo, col) => SK.el('path', { d: 'M' + r.out.map(p => X(p[0]) + ' ' + Y(g(p))).join('L') + 'L' + r.out.slice().reverse().map(p => X(p[0]) + ' ' + Y(lo(p))).join('L') + 'Z', fill: col, stroke: INK, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, G);
+    area(p => p[2], () => 0, '#FF6B6B'); area(p => p[1] + p[2], p => p[2], '#8EC9FF');
+    SK.el('line', { x1: 20, x2: R0, y1: bot, y2: bot, stroke: INK, 'stroke-width': 3 }, G);
+    SK.el('line', { x1: 20, x2: R0, y1: Y(1.2 * N0), y2: Y(1.2 * N0), stroke: INK, 'stroke-width': 1.5, 'stroke-dasharray': '6 5' }, G);
+    // drug bar
+    let a = null; r.out.forEach((p, k) => { if (p[3] && a === null) a = p[0]; if (a !== null && (!p[3] || k === r.out.length - 1)) { SK.el('rect', { x: X(a), y: bot + 5, width: Math.max(1, X(p[0]) - X(a)), height: 11, fill: '#FFD166', stroke: INK, 'stroke-width': 1.5 }, G); a = null; } });
+  });
+  [['#8EC9FF', 'sensitive', 20], ['#FF6B6B', 'resistant', 140], ['#FFD166', 'drug on', 260]].forEach(([c, t, x]) => { SK.el('rect', { x, y: 415, width: 20, height: 16, rx: 4, fill: c, stroke: INK, 'stroke-width': 2 }, G); SK.text(G, x + 28, 429, t, { 'font-size': 17 }); });
+  SK.text(G, R0, 429, 'time →', { 'font-size': 17, 'text-anchor': 'end' });
+  const [a, b] = R.map(r => r.ttp);
+  $('t1').textContent = a ? Math.round(a) : 'not reached'; $('t2').textContent = b ? Math.round(b) : 'not reached';
+  const q = (b || TMAX) / (a || TMAX);
+  $('m').textContent = q > 1.35 ? `Here the pauses pay off: control lasts about ${Math.round((q - 1) * 100)}% longer. The sensitive cells take up space the resistant ones need.`
+    : q > 1.08 ? `A modest gain, about ${Math.round((q - 1) * 100)}% longer control. Competition slows the resistant cells but does not stop them.`
+    : 'Little or no benefit here. With too many resistant cells at the start, sparing the sensitive ones cannot hold them back.';
+}
+$('f').oninput = $('c').oninput = draw; draw();
+</script>
+</body></html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 1: Thirty years in one colon</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.sk .row { margin: 8px 0; }
+.sk button { font-size: 16px; padding: 3px 10px; }
+</style></head><body>
+<div class="sk">
+  <h3>Thirty years in one colon</h3>
+  <p class="sub">Each dot stands for a group of cells, colored by the family it belongs to. Step through Lan's life.</p>
+  <div class="row" id="b"></div>
+  <svg id="s" viewBox="0 0 660 330" role="img" aria-label="A patch of colon tissue in which mutant cell families appear and expand from age 25 to age 58"></svg>
+  <div class="msg" id="m" aria-live="polite"></div>
+  <p class="note">Illustration, not data. Ages are invented for this story, and the single KRAS dot is drawn far larger than life.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+// Phones get their own layout, so labels stay readable instead of shrinking with the drawing.
+const MQ = matchMedia('(max-width: 480px)'), NAR = MQ.matches; MQ.addEventListener('change', () => location.reload());
+if (NAR) document.getElementById('s').setAttribute('viewBox', '0 0 500 462');
+const S = document.getElementById('s'), INK = SK.INK;
+const C = { n: '#FFFFFF', x: '#D9D2C2', a: '#FFD166', t: '#FF8A65', s: '#B7A8FF', p: '#8EC9FF', k: '#A3123A' };
+const L = { n: 'normal', x: 'harmless clone', a: 'APC lost', t: '+ TP53 lost', s: '+ SMAD4 lost', p: '+ PIK3CA', k: '+ KRAS' };
+const r = SK.rng(5), dots = [];
+for (let i = 0; i < 13; i++) for (let j = 0; j < 24; j++) {
+  const x = 22 + j * 20 + (i % 2) * 10 + (r() - .5) * 5, y = 22 + i * 23 + (r() - .5) * 5;
+  dots.push({ x, y, j: (r() - .5) * 26, e: SK.el('circle', { cx: x, cy: y, r: 8.5, stroke: INK, 'stroke-width': 2, class: 'anim' }, S) });
+}
+const d = (o, x, y) => Math.hypot(o.x - x, o.y - y);
+const near = (x, y) => dots.reduce((a, o) => d(o, x, y) < d(a, x, y) ? o : a);
+const founder = near(270, 160), kras = near(330, 215);
+const harmless = o => d(o, 70, 70) < 34 || d(o, 440, 270) < 30;
+const ST = [
+  ['Age 25', o => harmless(o) ? 'x' : 'n', 'Already a patchwork. A few cell families carry mutations, and most of them will never matter.'],
+  ['Age 29', o => o === founder ? 'a' : harmless(o) ? 'x' : 'n', 'One cell loses its second working copy of APC, a brake on growth. Nobody could notice: it is one cell.'],
+  ['Age 41', o => d(o, 270, 160) + o.j < 62 ? 'a' : harmless(o) ? 'x' : 'n', 'Its descendants have formed a polyp. It is benign, and a colonoscopy could remove the whole family today.'],
+  ['Age 52', o => d(o, 285, 165) + o.j < 48 ? 't' : d(o, 270, 160) + o.j < 85 ? 'a' : harmless(o) ? 'x' : 'n', 'A cell inside the polyp loses TP53. Its family outgrows its own cousins, and its chromosomes become unstable.'],
+  ['Age 58', o => { if (o === kras) return 'k'; const q = d(o, 280, 160) + o.j; if (q > 148) return harmless(o) ? 'x' : 'n'; return o.x < 225 ? 's' : o.x > 335 ? 'p' : 't'; }, 'Diagnosis. The tumor has a shared trunk (APC, TP53) and several branches. One tiny family carries a KRAS mutation that no test will report.']
+];
+const leg = SK.el('g', {}, S);
+Object.keys(L).forEach((k, i) => { const y = NAR ? 342 + (i % 4) * 33 : 40 + i * 38, x = NAR ? (i < 4 ? 34 : 270) : 524; SK.el('circle', { cx: x, cy: y, r: 9, fill: C[k], stroke: INK, 'stroke-width': 2 }, leg); SK.text(leg, x + 17, y + 6, L[k], { 'font-size': NAR ? 21 : 18 }); });
+const B = document.getElementById('b');
+ST.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s[0]; b.onclick = () => go(i); B.appendChild(b); });
+function go(i) {
+  dots.forEach(o => o.e.setAttribute('fill', C[ST[i][1](o)]));
+  kras.e.setAttribute('r', i === 4 ? 12 : 8.5); if (i === 4) S.appendChild(kras.e);
+  document.getElementById('m').textContent = ST[i][2];
+  [...B.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+}
+go(0);
+</script>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure 2: One tumor, three biopsies</title>
+<link rel="stylesheet" href="/assets/figures/sketch.css">
+<style>
+.sk .row { margin: 8px 0; }
+.sk svg .lab { transition: opacity .3s; }
+</style></head><body>
+<div class="sk">
+  <h3>What one needle can't tell you</h3>
+  <p class="sub">Lan's family tree. Choose which regions to sequence, and see which mutations you find and which ones look shared by the whole tumor.</p>
+  <div class="row" id="b"></div>
+  <svg id="s" viewBox="0 0 660 412" role="img" aria-label="Clone tree with a trunk carrying APC and TP53 and branches leading to regions A, B and C"></svg>
+  <div class="msg" id="m" aria-live="polite"></div>
+  <p class="note">Simplified illustration. Real trees are inferred from the fraction of cells carrying each mutation, with uncertainty.</p>
+</div>
+<script src="/assets/figures/sketch.js"></script>
+<script>
+// Phones get their own layout, so labels stay readable instead of shrinking with the drawing.
+const MQ = matchMedia('(max-width: 480px)'), NAR = MQ.matches; MQ.addEventListener('change', () => location.reload());
+if (NAR) document.getElementById('s').setAttribute('viewBox', '85 28 500 420');
+const S = document.getElementById('s'), INK = SK.INK;
+const on = { A: true, B: false, C: false };
+// branches: path, colour, width, descendants
+const BR = [
+  { d: 'M300 385 C296 330 306 290 300 240', c: '#FF8A65', w: 26, r: ['A', 'B', 'C'] },
+  { d: 'M300 245 C280 190 190 190 140 105', c: '#B7A8FF', w: 17, r: ['A'] },
+  { d: 'M300 245 C310 210 350 200 365 165', c: '#8EC9FF', w: 19, r: ['B', 'C'] },
+  { d: 'M365 168 C350 140 330 130 320 105', c: '#8EC9FF', w: 12, r: ['B'] },
+  { d: 'M365 168 C400 140 470 140 500 105', c: '#8EE3C6', w: 12, r: ['C'] },
+  { d: 'M448 135 C480 150 530 160 560 180', c: '#FF6B6B', w: 5, r: [] }
+];
+BR.forEach(b => { SK.el('path', { d: b.d, stroke: INK, 'stroke-width': b.w + 6, fill: 'none', 'stroke-linecap': 'round' }, S); });
+BR.forEach(b => { b.e = SK.el('path', { d: b.d, stroke: b.c, 'stroke-width': b.w, fill: 'none', 'stroke-linecap': 'round', class: 'lab' }, S); });
+const MU = [
+  { n: 'APC', x: 325, y: 355, r: ['A', 'B', 'C'] }, { n: 'TP53', x: 325, y: 300, r: ['A', 'B', 'C'] },
+  { n: 'SMAD4', x: 105, y: 190, r: ['A'] }, { n: 'PIK3CA', x: 365, y: 225, r: ['B', 'C'] },
+  { n: 'FBXW7', x: 468, y: 112, r: ['C'], a: 'start', dy: 48 }, { n: 'KRAS (a few cells)', x: 474, y: 212, r: [] }
+];
+MU.forEach(m => { m.g = SK.el('g', {}, S); if (m.n === 'FBXW7') { m.x = 515; m.y = 135; } if (NAR && m.n.startsWith('KRAS')) { m.n = 'KRAS'; m.x = 510; } const w = m.n.length * (NAR ? 11 : 9) + 20; SK.el('rect', { x: m.x - 8, y: m.y - 19, width: w, height: 27, rx: 8, fill: '#fff', stroke: INK, 'stroke-width': 2.5 }, m.g); m.box = m.g.firstChild; SK.text(m.g, m.x, m.y, m.n, { 'font-size': NAR ? 21 : 18 }); });
+const RG = { A: 140, B: 320, C: 500 }, node = {};
+for (const k in RG) { node[k] = SK.el('circle', { cx: RG[k], cy: 70, r: 34, stroke: INK, 'stroke-width': 3 }, S); SK.text(S, RG[k], NAR ? 80 : 77, NAR ? k : 'Region ' + k, { 'font-size': NAR ? 28 : 15, 'text-anchor': 'middle' }); }
+const key = [['#8EE3C6', 'in every sample'], ['#FFD166', 'in some samples'], ['#FFFFFF', 'not found']];
+key.forEach(([c, t], i) => { const x = NAR ? 92 + i * 180 : 14, y = NAR ? 420 : 290 + i * 32; SK.el('rect', { x, y, width: 24, height: 20, rx: 6, fill: c, stroke: INK, 'stroke-width': 2.5 }, S); SK.text(S, x + 32, y + 16, t, { 'font-size': NAR ? 20 : 17 }); });
+const B = document.getElementById('b'), bt = {};
+for (const k in on) { const b = bt[k] = document.createElement('button'); b.textContent = 'Biopsy ' + k; b.onclick = () => { on[k] = !on[k]; draw(); }; B.appendChild(b); }
+function draw() {
+  const sel = Object.keys(on).filter(k => on[k]);
+  for (const k in on) { bt[k].setAttribute('aria-pressed', on[k]); node[k].setAttribute('fill', on[k] ? '#FFD166' : '#fff'); }
+  BR.forEach(b => b.e.setAttribute('stroke', b.r.some(k => on[k]) ? b.c : '#E5DDCB'));
+  const fake = [], miss = [];
+  MU.forEach(m => {
+    const n = m.r.filter(k => on[k]).length, all = n && n === sel.length;
+    m.box.setAttribute('fill', all ? '#8EE3C6' : n ? '#FFD166' : '#fff'); m.g.setAttribute('opacity', n ? 1 : .6);
+    if (all && m.r.length < 3) fake.push(m.n); if (!n && m.r.length) miss.push(m.n);
+  });
+  const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  document.getElementById('m').textContent = !sel.length ? 'No samples, no tree. Pick at least one region.'
+    : (fake.length ? and(fake) + (fake.length > 1 ? ' look' : ' looks') + ' shared by the whole tumor, but ' + (fake.length > 1 ? 'they are' : 'it is') + ' only on a branch. ' : 'Only APC and TP53 turn up everywhere, so the trunk is now clear. ')
+    + (miss.length ? 'Missed completely: ' + and(miss) + '. ' : '') + 'KRAS stays hidden whatever you choose.';
+}
+draw();
+</script>
+</body></html>
