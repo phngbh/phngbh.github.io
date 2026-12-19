@@ -10,6 +10,6 @@
 {% if page.subtitle %}<p class="subtitle">{{ page.subtitle }}</p>{% endif %}
 {% if page.layout == 'post' %}
 {% assign words = content | strip_html | number_of_words %}
-<p class="byline">{{ page.date | date: "%-d %B %Y" }} · {{ words | divided_by: 220 | plus: 1 }} min read</p>
+<p class="byline">{{ page.date | date: "%-d %B %Y" }} · {{ words | divided_by: 220 | plus: 1 }} min read<span class="views" hidden></span></p>
 {% endif %}
 {% endif %}

@@ -12,8 +12,6 @@
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) {}
-    var giscus = document.querySelector('iframe.giscus-frame');
-    if (giscus) giscus.contentWindow.postMessage({ giscus: { setConfig: { theme: next === 'light' ? 'noborder_light' : 'transparent_dark' } } }, 'https://giscus.app');
   });
   // Data tables (3+ columns): copy each header onto its cells so phones can show them as labelled cards.
   document.querySelectorAll('.prose table').forEach(function (t) {

@@ -1,0 +1,50 @@
+{% if page.layout == 'post' and page.reactions != false %}
+{% assign key = page.slug | default: page.title | slugify | truncate: 50, "" %}
+<section class="reactions" aria-labelledby="reactions-h" data-key="{{ key }}">
+  <p id="reactions-h">Did you enjoy this post?</p>
+  <div class="reaction-row">
+    <button type="button" data-r="like" aria-pressed="false" aria-label="Like"><span aria-hidden="true">👍</span><b></b></button>
+    <button type="button" data-r="love" aria-pressed="false" aria-label="Love"><span aria-hidden="true">❤️</span><b></b></button>
+    <button type="button" data-r="learned" aria-pressed="false" aria-label="Learned something"><span aria-hidden="true">💡</span><b></b></button>
+  </div>
+  <p class="reaction-msg" role="status"></p>
+</section>
+<script>
+  // View and reaction counts, kept by Abacus (https://abacus.jasoncameron.dev). No login, one reaction of each kind per browser.
+  (function () {
+    var box = document.querySelector('.reactions'), key = box.dataset.key;
+    var live = {{ jekyll.environment | jsonify }} === 'production';
+    var base = 'https://abacus.jasoncameron.dev/', ns = {{ site.counter_namespace | jsonify }};
+    function recall(store, k) { try { return window[store].getItem(k); } catch (e) { return null; } }
+    function remember(store, k) { try { window[store].setItem(k, '1'); } catch (e) {} }
+    function call(verb, name) {
+      if (!live) return Promise.resolve(0); // local previews never touch the real counts
+      return fetch(base + verb + '/' + ns + '/' + key + '-' + name).then(function (r) {
+        if (r.status === 404 && verb === 'get') return { value: 0 };
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).then(function (d) { return d.value; });
+    }
+    var views = document.querySelector('.views'), seen = 'viewed:' + key;
+    call(recall('sessionStorage', seen) ? 'get' : 'hit', 'views').then(function (n) {
+      remember('sessionStorage', seen);
+      if (views) { views.textContent = ' · ' + n.toLocaleString('en') + (n === 1 ? ' view' : ' views'); views.hidden = false; }
+    }).catch(function () {});
+    box.querySelectorAll('button').forEach(function (b) {
+      var name = b.dataset.r, mine = 'reacted:' + key + ':' + name, out = b.querySelector('b'), msg = box.querySelector('.reaction-msg');
+      function show(n) { out.textContent = n > 0 ? n.toLocaleString('en') : ''; }
+      function done() { b.setAttribute('aria-pressed', 'true'); }
+      if (live && recall('localStorage', mine)) done();
+      call('get', name).then(function (n) { if (!b.dataset.busy) show(n); }).catch(function () {});
+      b.addEventListener('click', function () {
+        if (b.dataset.busy || b.getAttribute('aria-pressed') === 'true') return;
+        b.dataset.busy = '1';
+        call('hit', name).then(function (n) {
+          done(); show(live ? n : 1); msg.textContent = 'Thank you!';
+          if (live) remember('localStorage', mine);
+        }).catch(function () { delete b.dataset.busy; msg.textContent = 'That did not go through. Please try again.'; });
+      });
+    });
+  })();
+</script>
+{% endif %}
